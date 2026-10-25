@@ -322,7 +322,7 @@ func RegisterFactory(factory ...AutoFactory) {
 	factories = append(factory, factories...)
 }
 
-func Auto(n schema.Schema) (result Bind, ok bool, err error) {
+func autoResolve(n schema.Schema) (result Bind, ok bool, err error) {
 
 	var fn AutoFactory
 	fn, ok = factoriesMapped.Load(n.Type())
@@ -349,38 +349,38 @@ func Auto(n schema.Schema) (result Bind, ok bool, err error) {
 
 }
 
-func AutoFromReflectType(rt reflect.Type) (result Bind, ok bool, err error) {
+//func AutoFromReflectType(rt reflect.Type) (result Bind, ok bool, err error) {
+//
+//	var n schema.Schema
+//	n, ok = schema.NewAuto(rt)
+//	if !ok {
+//		return nil, false, nil
+//	}
+//
+//	return Auto(n)
+//
+//}
 
-	var n schema.Schema
-	n, ok = schema.NewAuto(rt)
-	if !ok {
-		return nil, false, nil
-	}
+//func AutoOption(n schema.Schema, options ...schema.Traverser) (result Bind, ok bool, err error) {
+//
+//	result, ok, err = Auto(n)
+//	if !ok || err != nil {
+//		return nil, false, err
+//	}
+//
+//	err = result.Option(options...)
+//	return nil, err == nil, err
+//
+//}
 
-	return Auto(n)
+func AutoFromSchema(n schema.Schema, option ...schema.Traverser) (result Bind, ok bool, err error) {
 
-}
-
-func AutoOption(n schema.Schema, options ...schema.Option) (result Bind, ok bool, err error) {
-
-	result, ok, err = Auto(n)
+	result, ok, err = autoResolve(n)
 	if !ok || err != nil {
 		return nil, false, err
 	}
 
-	err = result.Option(options...)
-	return nil, err == nil, err
-
-}
-
-func AutoOptionRecursive(n schema.Schema, options ...schema.Option) (result Bind, ok bool, err error) {
-
-	result, ok, err = Auto(n)
-	if !ok || err != nil {
-		return nil, false, err
-	}
-
-	err = result.OptionRecursive(options...)
+	err = Options(option...)(result) //.OptionRecursive(options...)
 	if err != nil {
 		return nil, false, err
 	}
@@ -388,7 +388,25 @@ func AutoOptionRecursive(n schema.Schema, options ...schema.Option) (result Bind
 	return result, true, nil
 }
 
-func AutoFromReflectionOption(rt reflect.Type, options ...schema.Option) (result Bind, ok bool, err error) {
+//func AutoFromReflectionOption(rt reflect.Type, options ...schema.Traverser) (result Bind, ok bool, err error) {
+//
+//	var n schema.Schema
+//	n, ok = schema.NewAuto(rt)
+//	if !ok {
+//		return nil, false, nil
+//	}
+//
+//	result, ok, err = Auto(n)
+//	if !ok || err != nil {
+//		return nil, false, err
+//	}
+//
+//	err = result.Option(options...)
+//	return nil, err == nil, err
+//
+//}
+
+func AutoFromReflection(rt reflect.Type, options ...schema.Traverser) (result Bind, ok bool, err error) {
 
 	var n schema.Schema
 	n, ok = schema.NewAuto(rt)
@@ -396,33 +414,22 @@ func AutoFromReflectionOption(rt reflect.Type, options ...schema.Option) (result
 		return nil, false, nil
 	}
 
-	result, ok, err = Auto(n)
-	if !ok || err != nil {
-		return nil, false, err
-	}
+	return AutoFromSchema(n, options...)
 
-	err = result.Option(options...)
-	return nil, err == nil, err
-
+	//result, ok, err = autoResolve(n)
+	//if !ok || err != nil {
+	//	return nil, false, err
+	//}
+	//
+	//err = schema.Traverses(options...)(result)
+	//if err != nil {
+	//	return nil, false, err
+	//}
+	//
+	//return result, true, nil
 }
 
-func AutoFromReflectionOptionRecursive(rt reflect.Type, options ...schema.Option) (result Bind, ok bool, err error) {
+func AutoFromType[T any](options schema.Traverser) (result Bind, ok bool, err error) {
 
-	var n schema.Schema
-	n, ok = schema.NewAuto(rt)
-	if !ok {
-		return nil, false, nil
-	}
-
-	result, ok, err = Auto(n)
-	if !ok || err != nil {
-		return nil, false, err
-	}
-
-	err = result.OptionRecursive(options...)
-	if err != nil {
-		return nil, false, err
-	}
-
-	return result, true, nil
+	return AutoFromReflection(reflect.TypeFor[T](), options)
 }

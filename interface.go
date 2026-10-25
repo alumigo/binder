@@ -29,20 +29,27 @@ func NewInterface[T any](n schema.Schema) (Bind, bool, error) {
 	result := &Interface[T]{
 		Interface: asserted,
 	}
+	result.Interface.ComposeTraverseSelf.Schema = result
 
 	return result, true, nil
 }
 
-func (this *Interface[T]) Option(options ...schema.Option) error {
+func (this *Interface[T]) Option(options ...schema.Traverser) error {
 
 	return schema.Observers(options).Observe(this)
 }
 
-func (this *Interface[T]) OptionRecursive(options ...schema.Option) error {
+func (this *Interface[T]) OptionRecursive(options ...schema.Traverser) error {
 
 	return this.Option(options...)
 
 }
+
+//func (this *Interface[T]) Traverse(fn func(schema.Schema)) {
+//
+//	fn(this)
+//
+//}
 
 func (this *Interface[T]) ConcreteNode() schema.Schema {
 

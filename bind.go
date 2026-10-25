@@ -37,6 +37,8 @@ type Field interface {
 	SetReflect(reflect.Value, container.GetAny) (bool, error)
 }
 
+type Option = schema.Traverser
+
 type ComposeBind interface {
 	AddValidators([]validator.ValidatorAny)
 	AddConversions([]conversion.ConversionAny)
@@ -46,8 +48,10 @@ type ComposeBind interface {
 
 	IsSettable(any) bool
 
-	Option(...schema.Option) error
-	OptionRecursive(...schema.Option) error
+	//Option(...schema.Option) error
+	//OptionRecursive(...schema.Option) error
+
+	Traverse(schema.Traverser) error
 }
 
 type OptionExecutionEvent = func(any) error

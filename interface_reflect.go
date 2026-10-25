@@ -28,20 +28,27 @@ func NewInterfaceReflect(n schema.Schema) (Bind, bool, error) {
 	result := &InterfaceReflect{
 		Interface: asserted,
 	}
+	result.Interface.ComposeTraverseSelf.Schema = result
 
 	return result, true, nil
 }
 
-func (this *InterfaceReflect) Option(options ...schema.Option) error {
+func (this *InterfaceReflect) Option(options ...schema.Traverser) error {
 
 	return schema.Observers(options).Observe(this)
 }
 
-func (this *InterfaceReflect) OptionRecursive(options ...schema.Option) error {
+func (this *InterfaceReflect) OptionRecursive(options ...schema.Traverser) error {
 
 	return this.Option(options...)
 
 }
+
+//func (this *InterfaceReflect) Traverse(fn schema.Option) error {
+//
+//	fn(this)
+//
+//}
 
 func (this *InterfaceReflect) AddConversions(conversions []conversion.ConversionAny) {
 

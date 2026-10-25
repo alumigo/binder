@@ -26,21 +26,28 @@ func NewAny(n schema.Schema) (Bind, bool, error) {
 	result := &Any{
 		Any: asserted,
 	}
+	result.ComposeTraverseSelf.Schema = result
 
 	return result, true, nil
 
 }
 
-func (this *Any) Option(options ...schema.Option) error {
+//func (this *Any) Option(options ...schema.Option) error {
+//
+//	return schema.Observers(options).Observe(this)
+//}
+//
+//func (this *Any) OptionRecursive(options ...schema.Option) error {
+//
+//	return this.Option(options...)
+//
+//}
 
-	return schema.Observers(options).Observe(this)
-}
-
-func (this *Any) OptionRecursive(options ...schema.Option) error {
-
-	return this.Option(options...)
-
-}
+//func (this *Any) Traverse(fn func(schema.Schema)) {
+//
+//	fn(this)
+//
+//}
 
 func (this *Any) ValidateAny(target any) error {
 

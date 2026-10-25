@@ -12,10 +12,10 @@ type Option interface {
 
 type OptionStd[T any] struct {
 	addressable.Addressable
-	options []schema.Option
+	options []schema.Traverser
 }
 
-func NewOption[T any](field *T, options ...schema.Option) *OptionStd[T] {
+func NewOption[T any](field *T, options ...schema.Traverser) *OptionStd[T] {
 
 	result := &OptionStd[T]{
 		Addressable: addressable.NewPointer(field),

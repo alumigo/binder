@@ -47,7 +47,7 @@ func TestPointer(t *testing.T) {
 			settable: true,
 			bindFn: func(binder *Pointer[encoding.TextUnmarshaler]) {
 
-				_ = binder.OptionRecursive(func(node schema.Schema) error {
+				_ = binder.Traverse(func(node schema.Schema) error {
 					b := node.(Bind)
 					b.AddConversions([]conversion.ConversionAny{
 						conversion.NewPointerDereference[any, time.Time](conversion.NewJsonUnmarshaler[*time.Time](function.New[time.Time], json.Marshal)),
@@ -74,7 +74,7 @@ func TestPointer(t *testing.T) {
 			settable: true,
 			bindFn: func(binder *Pointer[encoding.TextUnmarshaler]) {
 
-				_ = binder.OptionRecursive(func(node schema.Schema) error {
+				_ = binder.Traverse(func(node schema.Schema) error {
 					b := node.(Bind)
 					b.AddConversions([]conversion.ConversionAny{
 						conversion.NewPointerDereference[any, time.Time](conversion.NewJsonUnmarshaler[*time.Time](function.New[time.Time], json.Marshal)),
@@ -98,7 +98,7 @@ func TestPointer(t *testing.T) {
 			settable: true,
 			bindFn: func(binder *Pointer[encoding.TextUnmarshaler]) {
 
-				_ = binder.OptionRecursive(func(node schema.Schema) error {
+				_ = binder.Traverse(func(node schema.Schema) error {
 					b := node.(Bind)
 					b.AddConversions([]conversion.ConversionAny{
 						conversion.NewPointerDereference[any, time.Time](conversion.NewJsonUnmarshaler[*time.Time](function.New[time.Time], json.Marshal)),
@@ -129,7 +129,7 @@ func TestPointer(t *testing.T) {
 			settable: true,
 			bindFn: func(binder *Pointer[encoding.TextUnmarshaler]) {
 
-				_ = binder.OptionRecursive(func(node schema.Schema) error {
+				_ = binder.Traverse(func(node schema.Schema) error {
 					b := node.(Bind)
 					b.AddConversions([]conversion.ConversionAny{
 						conversion.NewPointerDereference[any, time.Time](conversion.NewJsonUnmarshaler[*time.Time](function.New[time.Time], json.Marshal)),
@@ -163,7 +163,7 @@ func TestPointer(t *testing.T) {
 			settable: true,
 			bindFn: func(binder *Pointer[encoding.TextUnmarshaler]) {
 
-				_ = binder.OptionRecursive(func(node schema.Schema) error {
+				_ = binder.Traverse(func(node schema.Schema) error {
 					b := node.(Bind)
 					b.AddConversions([]conversion.ConversionAny{
 						conversion.NewPointerDereference[any, time.Time](conversion.NewJsonUnmarshaler[*time.Time](function.New[time.Time], json.Marshal)),
@@ -216,13 +216,15 @@ func TestPointer(t *testing.T) {
 
 			t.Parallel()
 
-			binder, ok, err := AutoFromReflectType(reflect.TypeOf(new(encoding.TextUnmarshaler)))
+			binder, ok, err := AutoFromReflection(reflect.TypeOf(new(encoding.TextUnmarshaler)))
 			assert.NoError(t, err)
 			assert.Equal(t, ok, true)
 
-			err = binder.OptionRecursive(
-				OptionTagKey([]string{"json"}),
-				OptionConversion(conversion.Json()...),
+			err = binder.Traverse(
+				Options(
+					OptionTagKey([]string{"json"}),
+					OptionConversion(conversion.Json()...),
+				),
 			)
 			assert.NoError(t, err)
 

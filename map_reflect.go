@@ -32,12 +32,12 @@ func NewMapReflect(n schema.Schema) (Bind, bool, error) {
 
 	var err error
 
-	m.item, ok, err = Auto(asserted.Element())
+	m.item, ok, err = autoResolve(asserted.Element())
 	if !ok || err != nil {
 		return nil, ok, err
 	}
 
-	m.key, ok, err = Auto(asserted.Key())
+	m.key, ok, err = autoResolve(asserted.Key())
 	if !ok || err != nil {
 		return nil, ok, err
 	}
@@ -63,23 +63,39 @@ func (this *MapReflect) Key() schema.Schema {
 	return this.key
 }
 
-func (this *MapReflect) Option(options ...schema.Option) error {
+//func (this *MapReflect) Option(options ...schema.Option) error {
+//
+//	return schema.Observers(options).Observe(this)
+//}
+//func (this *MapReflect) OptionRecursive(options ...schema.Option) error {
+//
+//	err := this.Option(options...)
+//	if err != nil {
+//		return err
+//	}
+//
+//	err = this.item.OptionRecursive(options...)
+//	if err != nil {
+//		return err
+//	}
+//
+//	return this.key.OptionRecursive(options...)
+//}
 
-	return schema.Observers(options).Observe(this)
-}
-func (this *MapReflect) OptionRecursive(options ...schema.Option) error {
+func (this *MapReflect) Traverse(fn schema.Traverser) error {
 
-	err := this.Option(options...)
+	err := fn(this)
 	if err != nil {
 		return err
 	}
 
-	err = this.item.OptionRecursive(options...)
+	err = this.key.Traverse(fn)
 	if err != nil {
 		return err
 	}
 
-	return this.key.OptionRecursive(options...)
+	return this.item.Traverse(fn)
+
 }
 
 func (this *MapReflect) SetIteratorReflect(dest reflect.Value, source container.GetAny) (bool, error) {

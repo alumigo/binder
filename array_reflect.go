@@ -25,7 +25,7 @@ func NewArrayReflect(n schema.Schema) (Bind, bool, error) {
 		return nil, false, nil
 	}
 
-	bind, ok1, err := Auto(asserted.Element())
+	bind, ok1, err := autoResolve(asserted.Element())
 	if !ok1 || err != nil {
 		return nil, ok1, err
 	}
@@ -45,18 +45,28 @@ func (this *ArrayReflect) AddConversions(conversions []conversion.ConversionAny)
 	this.conversions = slices.Clip(conversion.FilterResultFromValue(this.conversions, this.Create(), nil))
 }
 
-func (this *ArrayReflect) Option(options ...schema.Option) error {
+//func (this *ArrayReflect) Option(options ...schema.Option) error {
+//
+//	return schema.Observers(options).Observe(this)
+//}
+//func (this *ArrayReflect) OptionRecursive(options ...schema.Option) error {
+//
+//	err := this.Option(options...)
+//	if err != nil {
+//		return err
+//	}
+//
+//	return this.item.OptionRecursive(options...)
+//}
 
-	return schema.Observers(options).Observe(this)
-}
-func (this *ArrayReflect) OptionRecursive(options ...schema.Option) error {
+func (this *ArrayReflect) Traverse(fn schema.Traverser) error {
 
-	err := this.Option(options...)
+	err := fn(this)
 	if err != nil {
 		return err
 	}
+	return this.item.Traverse(fn)
 
-	return this.item.OptionRecursive(options...)
 }
 
 func (this *ArrayReflect) Element() schema.Schema {

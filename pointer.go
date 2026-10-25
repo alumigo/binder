@@ -21,7 +21,7 @@ func NewPointer[T any](n schema.Schema) (Bind, bool, error) {
 		return nil, false, nil
 	}
 
-	bind, ok1, err := Auto(pointer.Element())
+	bind, ok1, err := autoResolve(pointer.Element())
 	if !ok1 || err != nil {
 		return nil, ok1, err
 	}
@@ -51,19 +51,30 @@ func (this *Pointer[T]) extractNonNil(target **T) *T {
 	return data
 }
 
-func (this *Pointer[T]) Option(options ...schema.Option) error {
+//func (this *Pointer[T]) Option(options ...schema.Option) error {
+//
+//	return schema.Observers(options).Observe(this)
+//}
+//
+//func (this *Pointer[T]) OptionRecursive(options ...schema.Option) error {
+//
+//	err := this.Option(options...)
+//	if err != nil {
+//		return err
+//	}
+//
+//	return this.item.OptionRecursive(options...)
+//}
 
-	return schema.Observers(options).Observe(this)
-}
+func (this *Pointer[T]) Traverse(fn schema.Traverser) error {
 
-func (this *Pointer[T]) OptionRecursive(options ...schema.Option) error {
-
-	err := this.Option(options...)
+	err := fn(this)
 	if err != nil {
 		return err
 	}
 
-	return this.item.OptionRecursive(options...)
+	return this.item.Traverse(fn)
+
 }
 
 func (this *Pointer[T]) SetConversion(target **T, value container.GetAny) (bool, error) {

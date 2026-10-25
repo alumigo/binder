@@ -24,7 +24,7 @@ func NewPointerReflect(n schema.Schema) (Bind, bool, error) {
 		return nil, false, nil
 	}
 
-	bind, ok1, err := Auto(asserted.Element())
+	bind, ok1, err := autoResolve(asserted.Element())
 	if !ok1 || err != nil {
 		return nil, ok1, err
 	}
@@ -43,19 +43,30 @@ func (this *PointerReflect) Element() schema.Schema {
 	return this.item
 }
 
-func (this *PointerReflect) Option(options ...schema.Option) error {
+//func (this *PointerReflect) Option(options ...schema.Option) error {
+//
+//	return schema.Observers(options).Observe(this)
+//}
+//
+//func (this *PointerReflect) OptionRecursive(options ...schema.Option) error {
+//
+//	err := this.Option(options...)
+//	if err != nil {
+//		return err
+//	}
+//
+//	return this.item.OptionRecursive(options...)
+//}
 
-	return schema.Observers(options).Observe(this)
-}
+func (this *PointerReflect) Traverse(fn schema.Traverser) error {
 
-func (this *PointerReflect) OptionRecursive(options ...schema.Option) error {
-
-	err := this.Option(options...)
+	err := fn(this)
 	if err != nil {
 		return err
 	}
 
-	return this.item.OptionRecursive(options...)
+	return this.item.Traverse(fn)
+
 }
 
 func (this *PointerReflect) AddConversions(conversions []conversion.ConversionAny) {

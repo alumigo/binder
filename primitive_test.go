@@ -37,13 +37,15 @@ func TestPrimitive(t *testing.T) {
 			settable: true,
 			bindFn: func() Bind {
 
-				binder, ok, err := AutoFromReflectType(reflect.TypeOf(""))
+				binder, ok, err := AutoFromReflection(reflect.TypeOf(""))
 				assert.NoError(t, err)
 				assert.Equal(t, ok, true)
 
-				err = binder.OptionRecursive(
-					OptionTagKey([]string{"json"}),
-					OptionConversion(conversion.Json()...),
+				err = binder.Traverse(
+					Options(
+						OptionTagKey([]string{"json"}),
+						OptionConversion(conversion.Json()...),
+					),
 				)
 
 				return binder
@@ -67,13 +69,15 @@ func TestPrimitive(t *testing.T) {
 			settable: true,
 			bindFn: func() Bind {
 
-				binder, ok, err := AutoFromReflectType(reflect.TypeOf(int8(0)))
+				binder, ok, err := AutoFromReflection(reflect.TypeOf(int8(0)))
 				assert.NoError(t, err)
 				assert.Equal(t, ok, true)
 
-				err = binder.OptionRecursive(
-					OptionTagKey([]string{"json"}),
-					OptionConversion(conversion.Json()...),
+				err = binder.Traverse(
+					Options(
+						OptionTagKey([]string{"json"}),
+						OptionConversion(conversion.Json()...),
+					),
 				)
 
 				return binder
@@ -97,13 +101,15 @@ func TestPrimitive(t *testing.T) {
 			settable: true,
 			bindFn: func() Bind {
 
-				binder, ok, err := AutoFromReflectType(reflect.TypeOf(float32(0)))
+				binder, ok, err := AutoFromReflection(reflect.TypeOf(float32(0)))
 				assert.NoError(t, err)
 				assert.Equal(t, ok, true)
 
-				err = binder.OptionRecursive(
-					OptionTagKey([]string{"json"}),
-					OptionConversion(conversion.Json()...),
+				err = binder.Traverse(
+					Options(
+						OptionTagKey([]string{"json"}),
+						OptionConversion(conversion.Json()...),
+					),
 				)
 
 				return binder
@@ -127,13 +133,15 @@ func TestPrimitive(t *testing.T) {
 			settable: true,
 			bindFn: func() Bind {
 
-				binder, ok, err := AutoFromReflectType(reflect.TypeOf(""))
+				binder, ok, err := AutoFromReflection(reflect.TypeOf(""))
 				assert.NoError(t, err)
 				assert.Equal(t, ok, true)
 
-				err = binder.OptionRecursive(
-					OptionTagKey([]string{"json"}),
-					OptionConversion(conversion.Json()...),
+				err = binder.Traverse(
+					Options(
+						OptionTagKey([]string{"json"}),
+						OptionConversion(conversion.Json()...),
+					),
 				)
 
 				return binder
@@ -158,13 +166,15 @@ func TestPrimitive(t *testing.T) {
 			settable: false,
 			bindFn: func() Bind {
 
-				binder, ok, err := AutoFromReflectType(reflect.TypeOf(""))
+				binder, ok, err := AutoFromReflection(reflect.TypeOf(""))
 				assert.NoError(t, err)
 				assert.Equal(t, ok, true)
 
-				err = binder.OptionRecursive(
-					OptionTagKey([]string{"json"}),
-					OptionConversion(conversion.Json()...),
+				err = binder.Traverse(
+					Options(
+						OptionTagKey([]string{"json"}),
+						OptionConversion(conversion.Json()...),
+					),
 				)
 
 				return binder
@@ -178,13 +188,15 @@ func TestPrimitive(t *testing.T) {
 			settable: true,
 			bindFn: func() Bind {
 
-				binder, ok, err := AutoFromReflectType(reflect.TypeOf(""))
+				binder, ok, err := AutoFromReflection(reflect.TypeOf(""))
 				assert.NoError(t, err)
 				assert.Equal(t, ok, true)
 
-				err = binder.OptionRecursive(
-					OptionTagKey([]string{"json"}),
-					OptionConversion(conversion.Json()...),
+				err = binder.Traverse(
+					Options(
+						OptionTagKey([]string{"json"}),
+						OptionConversion(conversion.Json()...),
+					),
 				)
 				binder.AddValidators([]validator.ValidatorAny{
 					validator.NewStringsLength(validator.NewMinimum[int](5, true)),
@@ -207,13 +219,15 @@ func TestPrimitive(t *testing.T) {
 			settable: true,
 			bindFn: func() Bind {
 
-				binder, ok, err := AutoFromReflectType(reflect.TypeOf(""))
+				binder, ok, err := AutoFromReflection(reflect.TypeOf(""))
 				assert.NoError(t, err)
 				assert.Equal(t, ok, true)
 
-				err = binder.OptionRecursive(
-					OptionTagKey([]string{"json"}),
-					OptionConversion(conversion.Json()...),
+				err = binder.Traverse(
+					Options(
+						OptionTagKey([]string{"json"}),
+						OptionConversion(conversion.Json()...),
+					),
 				)
 				binder.AddValidators([]validator.ValidatorAny{
 					validator.NewStringsLength(validator.NewMinimum[int](5, false)),
@@ -254,14 +268,16 @@ func TestPrimitive(t *testing.T) {
 				{
 					var ok bool
 					var err error
-					binder, ok, err = AutoFromReflectType(reflect.TypeOf(""))
+					binder, ok, err = AutoFromReflection(reflect.TypeOf(""))
 					assert.NoError(t, err)
 					assert.Equal(t, ok, true)
 				}
 
-				err := binder.OptionRecursive(
-					OptionTagKey([]string{"json"}),
-					OptionConversion(conversion.Json()...),
+				err := binder.Traverse(
+					Options(
+						OptionTagKey([]string{"json"}),
+						OptionConversion(conversion.Json()...),
+					),
 				)
 				assert.NoError(t, err)
 

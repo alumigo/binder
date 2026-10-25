@@ -14,7 +14,6 @@ type Primitive[T types.Primitive] struct {
 
 	ComposeConversion[T]
 	ComposeValidator[T]
-
 	ComposeIsSettableType[T]
 }
 
@@ -27,20 +26,21 @@ func NewPrimitive[T types.Primitive](n schema.Schema) (Bind, bool, error) {
 	result := &Primitive[T]{
 		Primitive: n.(*schema.Primitive[T]),
 	}
+	result.ComposeTraverseSelf.Schema = result
 
 	return result, true, nil
 
 }
 
-func (this *Primitive[T]) Option(options ...schema.Option) error {
-
-	return schema.Observers(options).Observe(this)
-}
-
-func (this *Primitive[T]) OptionRecursive(options ...schema.Option) error {
-
-	return this.Option(options...)
-}
+//func (this *Primitive[T]) Option(options ...schema.Option) error {
+//
+//	return schema.Observers(options).Observe(this)
+//}
+//
+//func (this *Primitive[T]) OptionRecursive(options ...schema.Option) error {
+//
+//	return this.Option(options...)
+//}
 
 func (this *Primitive[T]) Set(rv *T, value container.GetAny) (bool, error) {
 

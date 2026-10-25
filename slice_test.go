@@ -52,7 +52,7 @@ func TestSlice(t *testing.T) {
 			settable: true,
 			bindFn: func(binder *Slice[TestSliceType, encoding.TextUnmarshaler]) {
 
-				_ = binder.OptionRecursive(func(node schema.Schema) error {
+				_ = binder.Traverse(func(node schema.Schema) error {
 					b := node.(Bind)
 					b.AddConversions([]conversion.ConversionAny{
 						conversion.NewPointerDereference[any, time.Time](conversion.NewJsonUnmarshaler[*time.Time](function.New[time.Time], json.Marshal)),
@@ -81,7 +81,7 @@ func TestSlice(t *testing.T) {
 			settable: true,
 			bindFn: func(binder *Slice[TestSliceType, encoding.TextUnmarshaler]) {
 
-				_ = binder.OptionRecursive(func(node schema.Schema) error {
+				_ = binder.Traverse(func(node schema.Schema) error {
 					b := node.(Bind)
 					b.AddConversions([]conversion.ConversionAny{
 						conversion.NewPointerDereference[any, time.Time](conversion.NewJsonUnmarshaler[*time.Time](function.New[time.Time], json.Marshal)),
@@ -117,7 +117,7 @@ func TestSlice(t *testing.T) {
 			settable: true,
 			bindFn: func(binder *Slice[TestSliceType, encoding.TextUnmarshaler]) {
 
-				_ = binder.OptionRecursive(func(node schema.Schema) error {
+				_ = binder.Traverse(func(node schema.Schema) error {
 					b := node.(Bind)
 					b.AddConversions([]conversion.ConversionAny{
 						conversion.NewPointerDereference[any, time.Time](conversion.NewJsonUnmarshaler[*time.Time](function.New[time.Time], json.Marshal)),
@@ -154,7 +154,7 @@ func TestSlice(t *testing.T) {
 			settable: true,
 			bindFn: func(binder *Slice[TestSliceType, encoding.TextUnmarshaler]) {
 
-				_ = binder.OptionRecursive(func(node schema.Schema) error {
+				_ = binder.Traverse(func(node schema.Schema) error {
 					b := node.(Bind)
 					b.AddConversions([]conversion.ConversionAny{
 						conversion.NewPointerDereference[any, time.Time](conversion.NewJsonUnmarshaler[*time.Time](function.New[time.Time], json.Marshal)),
@@ -205,7 +205,7 @@ func TestSlice(t *testing.T) {
 			settable: true,
 			bindFn: func(binder *Slice[TestSliceType, encoding.TextUnmarshaler]) {
 
-				_ = binder.OptionRecursive(func(node schema.Schema) error {
+				_ = binder.Traverse(func(node schema.Schema) error {
 					b := node.(Bind)
 					b.AddConversions([]conversion.ConversionAny{
 						conversion.NewPointerDereference[any, time.Time](conversion.NewJsonUnmarshaler[*time.Time](function.New[time.Time], json.Marshal)),
@@ -259,13 +259,15 @@ func TestSlice(t *testing.T) {
 
 			t.Parallel()
 
-			binder, ok, err := AutoFromReflectType(reflect.TypeOf(TestSliceType{}))
+			binder, ok, err := AutoFromReflection(reflect.TypeOf(TestSliceType{}))
 			assert.NoError(t, err)
 			assert.Equal(t, ok, true)
 
-			err = binder.OptionRecursive(
-				OptionTagKey([]string{"json"}),
-				OptionConversion(conversion.Json()...),
+			err = binder.Traverse(
+				Options(
+					OptionTagKey([]string{"json"}),
+					OptionConversion(conversion.Json()...),
+				),
 			)
 			assert.NoError(t, err)
 

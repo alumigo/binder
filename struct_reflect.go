@@ -59,18 +59,66 @@ func NewStructReflect(n schema.Schema) (Bind, bool, error) {
 	return result, true, nil
 }
 
-func (this *StructReflect) Option(visitors ...schema.Option) error {
+//func (this *StructReflect) Option(visitors ...schema.Option) error {
+//
+//	return schema.Observers(visitors).Observe(this)
+//
+//}
+//
+//func (this *StructReflect) OptionRecursive(options ...schema.Option) error {
+//
+//	err := this.Option(options...)
+//	if err != nil {
+//		return err
+//	}
+//
+//	for _, field := range this.fields {
+//
+//		if field == nil {
+//			continue
+//		}
+//
+//		err = field.OptionRecursive(options...)
+//		if err != nil {
+//			return err
+//		}
+//	}
+//
+//	return err
+//}
 
-	return schema.Observers(visitors).Observe(this)
+//func (this *StructReflect) Traverse(fn schema.Traverser) {
+//
+//	fn(this)
+//	this.TraverseFields(fn)
+//
+//}
+//
+//func (this *StructReflect) TraverseFields(fn schema.Traverser) {
+//
+//	for _, field := range this.fields {
+//
+//		if field == nil {
+//			continue
+//		}
+//
+//		field.Traverse(fn)
+//	}
+//
+//}
 
-}
+func (this *StructReflect) Traverse(fn schema.Traverser) error {
 
-func (this *StructReflect) OptionRecursive(options ...schema.Option) error {
-
-	err := this.Option(options...)
+	err := fn(this)
 	if err != nil {
 		return err
 	}
+
+	return this.TraverseFields(fn)
+
+}
+
+func (this *StructReflect) TraverseFields(fn schema.Traverser) (err error) {
 
 	for _, field := range this.fields {
 
@@ -78,13 +126,14 @@ func (this *StructReflect) OptionRecursive(options ...schema.Option) error {
 			continue
 		}
 
-		err = field.OptionRecursive(options...)
+		err = field.Traverse(fn)
 		if err != nil {
 			return err
 		}
 	}
 
 	return err
+
 }
 
 func (this *StructReflect) ConcreteNode() schema.Schema {

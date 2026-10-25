@@ -25,7 +25,7 @@ func NewSliceReflect(n schema.Schema) (Bind, bool, error) {
 		return nil, false, nil
 	}
 
-	bind, ok1, err := Auto(asserted.Element())
+	bind, ok1, err := autoResolve(asserted.Element())
 	if !ok1 || err != nil {
 		return nil, ok1, err
 	}
@@ -45,10 +45,10 @@ func (this *SliceReflect) AddConversions(conversions []conversion.ConversionAny)
 	this.conversion = slices.Clip(conversion.FilterResultFromValue(this.conversion, this.Create(), nil))
 }
 
-func (this *SliceReflect) Option(options ...schema.Option) error {
-
-	return schema.Observers(options).Observe(this)
-}
+//func (this *SliceReflect) Option(options ...schema.Option) error {
+//
+//	return schema.Observers(options).Observe(this)
+//}
 
 func (this *SliceReflect) ConcreteNode() schema.Schema {
 
@@ -60,14 +60,25 @@ func (this *SliceReflect) Element() schema.Schema {
 	return this.item
 }
 
-func (this *SliceReflect) OptionRecursive(options ...schema.Option) error {
+//func (this *SliceReflect) OptionRecursive(options ...schema.Option) error {
+//
+//	err := this.Option(options...)
+//	if err != nil {
+//		return err
+//	}
+//
+//	return this.item.OptionRecursive(options...)
+//}
 
-	err := this.Option(options...)
+func (this *SliceReflect) Traverse(fn schema.Traverser) error {
+
+	err := fn(this)
 	if err != nil {
 		return err
 	}
 
-	return this.item.OptionRecursive(options...)
+	return this.item.Traverse(fn)
+
 }
 
 func (this *SliceReflect) SetIterator(dest reflect.Value, value container.GetAny) (bool, error) {

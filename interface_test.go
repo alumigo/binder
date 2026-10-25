@@ -287,13 +287,15 @@ func TestInterface(t *testing.T) {
 			t.Parallel()
 
 			var val *encoding.TextUnmarshaler
-			binder, ok, err := AutoFromReflectType(reflect.TypeOf(val).Elem())
+			binder, ok, err := AutoFromReflection(reflect.TypeOf(val).Elem())
 			assert.NoError(t, err)
 			assert.Equal(t, ok, true)
 
-			err = binder.OptionRecursive(
-				OptionTagKey([]string{"json"}),
-				OptionConversion(conversion.Json()...),
+			err = binder.Traverse(
+				Options(
+					OptionTagKey([]string{"json"}),
+					OptionConversion(conversion.Json()...),
+				),
 			)
 			assert.NoError(t, err)
 

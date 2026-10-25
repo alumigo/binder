@@ -23,7 +23,7 @@ func NewSlice[S ~[]E, E any](n schema.Schema) (Bind, bool, error) {
 		return nil, false, nil
 	}
 
-	element, ok1, err := Auto(slice.Element())
+	element, ok1, err := autoResolve(slice.Element())
 	if !ok1 || err != nil {
 		return nil, ok1, err
 	}
@@ -47,19 +47,30 @@ func (this *Slice[S, E]) Element() schema.Schema {
 	return this.item
 }
 
-func (this *Slice[S, E]) Option(options ...schema.Option) error {
+//func (this *Slice[S, E]) Option(options ...schema.Option) error {
+//
+//	return schema.Observers(options).Observe(this)
+//}
+//
+//func (this *Slice[S, E]) OptionRecursive(options ...schema.Option) error {
+//
+//	err := this.Option(options...)
+//	if err != nil {
+//		return err
+//	}
+//
+//	return this.item.OptionRecursive(options...)
+//}
 
-	return schema.Observers(options).Observe(this)
-}
+func (this *Slice[S, E]) Traverse(fn schema.Traverser) error {
 
-func (this *Slice[S, E]) OptionRecursive(options ...schema.Option) error {
-
-	err := this.Option(options...)
+	err := fn(this)
 	if err != nil {
 		return err
 	}
 
-	return this.item.OptionRecursive(options...)
+	return this.item.Traverse(fn)
+
 }
 
 func (this *Slice[S, E]) ConcreteNode() schema.Schema {

@@ -55,11 +55,11 @@ func TestConversion(t *testing.T) {
 		assert.Equal(t, ok, true)
 
 		var err error
-		bind, ok, err = AutoOptionRecursive(Node, OptionTagKey([]string{"json"}))
+		bind, ok, err = AutoFromSchema(Node, OptionTagKey([]string{"json"}))
 		assert.NoError(t, err)
 		assert.Equal(t, ok, true)
 
-		err = bind.OptionRecursive(func(bind schema.Schema) error {
+		err = bind.Traverse(func(bind schema.Schema) error {
 
 			b, ok := bind.(Bind)
 			if ok {
@@ -69,7 +69,8 @@ func TestConversion(t *testing.T) {
 		})
 		assert.NoError(t, err)
 
-		err = bind.Option(OptionEmbeddedConversion)
+		//err = bind.Option(OptionEmbeddedConversion)
+		err = OptionEmbeddedConversion(bind) //.Option(OptionEmbeddedConversion)
 		assert.NoError(t, err)
 	}
 

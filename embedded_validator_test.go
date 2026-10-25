@@ -52,11 +52,11 @@ func TestValidator(t *testing.T) {
 		assert.Equal(t, ok, true)
 
 		var err error
-		bind, ok, err = AutoOptionRecursive(Node, OptionTagKey([]string{"json"}))
+		bind, ok, err = AutoFromSchema(Node, OptionTagKey([]string{"json"}))
 		assert.NoError(t, err)
 		assert.Equal(t, ok, true)
 
-		err = bind.OptionRecursive(func(bind schema.Schema) error {
+		err = bind.Traverse(func(bind schema.Schema) error {
 
 			b, ok := bind.(Bind)
 			if ok {
@@ -66,7 +66,8 @@ func TestValidator(t *testing.T) {
 		})
 		assert.NoError(t, err)
 
-		err = bind.Option(OptionEmbeddedValidator)
+		//err = bind.Option(OptionEmbeddedValidator)
+		err = OptionEmbeddedValidator(bind)
 		assert.NoError(t, err)
 	}
 

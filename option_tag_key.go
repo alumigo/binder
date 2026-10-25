@@ -6,7 +6,7 @@ import (
 	"github.com/gookit/goutil/arrutil"
 )
 
-func OptionTagKey(tags []string) schema.Option {
+func OptionTagKey(tags []string) schema.Traverser {
 
 	return func(b schema.Schema) error {
 

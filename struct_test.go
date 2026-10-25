@@ -36,11 +36,11 @@ func TestStruct(t *testing.T) {
 				Node, ok := schema.NewStruct(reflect.TypeOf(TestStructRegistered{}))
 				assert.Equal(t, ok, true)
 
-				str, ok, err := AutoOptionRecursive(Node, OptionTagKey([]string{"json"}))
+				str, ok, err := AutoFromSchema(Node, OptionRecursive(OptionTagKey([]string{"json"})))
 				assert.NoError(t, err)
 				assert.Equal(t, ok, true)
 
-				err = str.OptionRecursive(func(node schema.Schema) error {
+				err = str.Traverse(func(node schema.Schema) error {
 					bind, ok := node.(Bind)
 					if ok {
 						bind.AddConversions(conversion.Json())
@@ -68,14 +68,14 @@ func TestStruct(t *testing.T) {
 				Node, ok := schema.NewStruct(reflect.TypeOf(TestStructRegistered{}))
 				assert.Equal(t, ok, true)
 
-				str, ok, err := AutoOptionRecursive(Node, OptionTagKey([]string{"json"}))
+				str, ok, err := AutoFromSchema(Node, OptionRecursive(OptionTagKey([]string{"json"})))
 				assert.NoError(t, err)
 				assert.Equal(t, ok, true)
 
-				err = str.OptionRecursive(OptionConversion(conversion.Json()...))
+				err = str.Traverse(OptionConversion(conversion.Json()...))
 				assert.NoError(t, err)
 
-				err = str.OptionRecursive(OptionValidator(validator.NewCallback(func(t TestStructRegistered) error {
+				err = str.Traverse(OptionValidator(validator.NewCallback(func(t TestStructRegistered) error {
 					return validator.NewMinimum[int](1, true).Validate(*t.Int)
 
 				})))
@@ -101,14 +101,14 @@ func TestStruct(t *testing.T) {
 				Node, ok := schema.NewStruct(reflect.TypeOf(TestStructRegistered{}))
 				assert.Equal(t, ok, true)
 
-				str, ok, err := AutoOptionRecursive(Node, OptionTagKey([]string{"json"}))
+				str, ok, err := AutoFromSchema(Node, OptionTagKey([]string{"json"}))
 				assert.NoError(t, err)
 				assert.Equal(t, ok, true)
 
-				err = str.OptionRecursive(OptionConversion(conversion.Json()...))
+				err = str.Traverse(OptionConversion(conversion.Json()...))
 				assert.NoError(t, err)
 
-				err = str.OptionRecursive(OptionValidator(validator.NewCallback(func(t TestStructRegistered) error {
+				err = str.Traverse(OptionValidator(validator.NewCallback(func(t TestStructRegistered) error {
 					return validator.NewMinimum[int](1, false).Validate(*t.Int)
 
 				})))

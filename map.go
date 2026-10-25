@@ -30,7 +30,7 @@ func NewMap[M ~map[K]V, K comparable, V any](n schema.Schema) (Bind, bool, error
 	var bind Bind
 
 	{
-		bind, ok, err = Auto(asserted.Key())
+		bind, ok, err = autoResolve(asserted.Key())
 		if !ok || err != nil {
 			return nil, ok, err
 		}
@@ -41,7 +41,7 @@ func NewMap[M ~map[K]V, K comparable, V any](n schema.Schema) (Bind, bool, error
 	}
 
 	{
-		bind, ok, err = Auto(asserted.Element())
+		bind, ok, err = autoResolve(asserted.Element())
 		if !ok || err != nil {
 			return nil, ok, err
 		}
@@ -65,24 +65,40 @@ func (this *Map[M, K, V]) Key() schema.Schema {
 	return this.key
 }
 
-func (this *Map[M, K, V]) Option(options ...schema.Option) error {
+//func (this *Map[M, K, V]) Option(options ...schema.Option) error {
+//
+//	return schema.Observers(options).Observe(this)
+//}
+//
+//func (this *Map[M, K, V]) OptionRecursive(options ...schema.Option) error {
+//
+//	err := this.Option(options...)
+//	if err != nil {
+//		return err
+//	}
+//
+//	err = this.key.OptionRecursive(options...)
+//	if err != nil {
+//		return err
+//	}
+//
+//	return this.item.OptionRecursive(options...)
+//}
 
-	return schema.Observers(options).Observe(this)
-}
+func (this *Map[M, K, V]) Traverse(fn schema.Traverser) error {
 
-func (this *Map[M, K, V]) OptionRecursive(options ...schema.Option) error {
-
-	err := this.Option(options...)
+	err := fn(this)
 	if err != nil {
 		return err
 	}
 
-	err = this.key.OptionRecursive(options...)
+	err = this.key.Traverse(fn)
 	if err != nil {
 		return err
 	}
 
-	return this.item.OptionRecursive(options...)
+	return this.item.Traverse(fn)
+
 }
 
 func (this *Map[M, K, V]) SetConverted(target *M, v container.GetAny) (ok bool, err error) {

@@ -6,7 +6,7 @@ import (
 	"github.com/alumigo/schema/option"
 )
 
-func OptionConversion(Conversions ...conversion.ConversionAny) schema.Option {
+func OptionConversion(Conversions ...conversion.ConversionAny) schema.Traverser {
 
 	return option.NodeOf(func(bind Bind) error {
 

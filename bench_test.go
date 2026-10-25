@@ -26,7 +26,7 @@ func BindFactoryBenchmark() Bind {
 			panic("failed to construct StructRegisteredTest")
 		}
 
-		str, ok, err := Auto(N)
+		str, ok, err := autoResolve(N)
 		if err != nil {
 			panic(err)
 		}
@@ -34,12 +34,12 @@ func BindFactoryBenchmark() Bind {
 			panic("failed to construct StructRegisteredTest")
 		}
 
-		err = str.OptionRecursive(OptionTagKey([]string{"json"}))
+		err = str.Traverse(OptionTagKey([]string{"json"}))
 		if err != nil {
 			panic(err)
 		}
 
-		_ = str.OptionRecursive(func(n schema.Schema) error {
+		_ = str.Traverse(func(n schema.Schema) error {
 			bind, ok := n.(Bind)
 			if ok {
 				bind.AddConversions(conversion.Json())
