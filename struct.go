@@ -12,10 +12,10 @@ type Struct[T any] struct {
 }
 
 func NewStruct[T any](
-	n schema.Schema,
+	sc schema.Schema,
 ) (Bind, bool, error) {
 
-	str, ok, err := NewStructReflect(n)
+	str, ok, err := NewStructReflect(sc)
 	if !ok || err != nil {
 		return nil, ok, err
 	}

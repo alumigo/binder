@@ -209,16 +209,47 @@ func TestStructReflect(t *testing.T) {
 	t.Parallel()
 
 	testCases := []struct {
-		name     string
-		error    error
-		bind     Bind
-		instance func() any
-		source   container.GetAny
-		isSet    bool
+		name        string
+		error       error
+		bind        Bind
+		instance    func() any
+		source      container.GetAny
+		isSet       bool
+		expectValue any
 	}{
 
 		{
-			name:  "success",
+			name:  "success direct",
+			isSet: true,
+			instance: func() any {
+				return &TestStructMain{}
+			},
+			bind: func() Bind {
+
+				//Node, ok := schema.NewStruct(reflect.TypeOf(TestStructMain{}))
+				//assert.Equal(t, ok, true)
+
+				str, ok, err := AutoFromType[TestStructMain]()
+				assert.NoError(t, err)
+				assert.Equal(t, ok, true)
+
+				//err = str.Traverse(OptionConversion(conversion.Json()...))
+				//assert.NoError(t, err)
+
+				return str
+
+			}(),
+			source: container.NewValue(TestStructMain{
+				Int:    new(1),
+				Uint64: new(uint64(1)),
+			}),
+			expectValue: &TestStructMain{
+				Int:    new(1),
+				Uint64: new(uint64(1)),
+			},
+		},
+		{
+			name:  "success json",
 			isSet: true,
 			instance: func() any {
 				return &TestStructMain{}
@@ -242,6 +273,11 @@ func TestStructReflect(t *testing.T) {
 				result, err := data.NewJson(testBasic)
 				assert.NoError(t, err)
 				return result
+			}(),
+			expectValue: func() *TestStructMain {
+				instanceJson := &TestStructMain{}
+				assert.NoError(t, json.Unmarshal(testBasic, instanceJson))
+				return instanceJson
 			}(),
 		},
 		{
@@ -275,6 +311,11 @@ func TestStructReflect(t *testing.T) {
 				result, err := data.NewJson(testBasic)
 				assert.NoError(t, err)
 				return result
+			}(),
+			expectValue: func() *TestStructMain {
+				instanceJson := &TestStructMain{}
+				assert.NoError(t, json.Unmarshal(testBasic, instanceJson))
+				return instanceJson
 			}(),
 		},
 		{
@@ -310,6 +351,11 @@ func TestStructReflect(t *testing.T) {
 				return result
 			}(),
 			error: validator.NewMinimum[int](1, false).Validate(1),
+			expectValue: func() *TestStructMain {
+				instanceJson := &TestStructMain{}
+				assert.NoError(t, json.Unmarshal(testBasic, instanceJson))
+				return instanceJson
+			}(),
 		},
 	}
 
@@ -333,10 +379,10 @@ func TestStructReflect(t *testing.T) {
 				assert.Equal(t, testCase.isSet, ok)
 				assert.NoError(t, err)
 
-				instanceJson := testCase.instance()
-				err = json.Unmarshal(testBasic, instanceJson)
-				assert.NoError(t, err)
-				assert.Equal(t, target, instanceJson)
+				//instanceJson := testCase.instance()
+				//err = json.Unmarshal(testBasic, instanceJson)
+				//assert.NoError(t, err)
+				assert.Equal(t, testCase.expectValue, target)
 			}
 
 		})

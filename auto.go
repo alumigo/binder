@@ -429,7 +429,7 @@ func AutoFromReflection(rt reflect.Type, options ...schema.Traverser) (result Bi
 	//return result, true, nil
 }
 
-func AutoFromType[T any](options schema.Traverser) (result Bind, ok bool, err error) {
+func AutoFromType[T any](options ...schema.Traverser) (result Bind, ok bool, err error) {
 
-	return AutoFromReflection(reflect.TypeFor[T](), options)
+	return AutoFromReflection(reflect.TypeFor[T](), options...)
 }

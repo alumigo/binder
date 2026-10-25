@@ -42,17 +42,30 @@ func NewPrimitive[T types.Primitive](n schema.Schema) (Bind, bool, error) {
 //	return this.Option(options...)
 //}
 
-func (this *Primitive[T]) Set(rv *T, value container.GetAny) (bool, error) {
+func (this *Primitive[T]) Set(rv *T, value container.GetAny) (ok bool, err error) {
 
+	var result T
 	raw := value.GetAny()
-	result, ok, err := this.Conversion.Convert(raw)
-	if err != nil {
-		return false, err
+
+	if len(this.Conversion) > 0 {
+
+		result, ok, err = this.Conversion.Convert(raw)
+		if err != nil {
+			return false, err
+		}
+		if !ok {
+			return false, errors.NewTypeFromValue(result, raw)
+		}
 	}
 
 	if !ok {
-		var zero T
-		return false, errors.NewTypeFromValue(zero, raw)
+
+		result, ok = raw.(T)
+
+		if !ok {
+
+			return false, errors.NewTypeFromValue(result, raw)
+		}
 	}
 
 	*rv = result
@@ -67,7 +80,11 @@ func (this *Primitive[T]) Set(rv *T, value container.GetAny) (bool, error) {
 
 func (this *Primitive[T]) SetAny(rv any, value container.GetAny) (bool, error) {
 
-	return this.Set(rv.(*T), value)
+	ptrString, ok := rv.(*T)
+	if ok {
+		return this.Set(ptrString, value)
+	}
+	return false, nil
 }
 
 func (this *Primitive[T]) ConcreteNode() schema.Schema {

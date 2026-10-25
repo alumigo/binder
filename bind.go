@@ -34,7 +34,7 @@ type Field interface {
 	ComposeBind
 
 	ValidateReflect(reflect.Value) error
-	SetReflect(reflect.Value, container.GetAny) (bool, error)
+	SetReflect(Struct reflect.Value, value container.GetAny) (bool, error)
 }
 
 type Option = schema.Traverser

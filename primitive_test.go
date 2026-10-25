@@ -41,28 +41,13 @@ func TestPrimitive(t *testing.T) {
 				assert.NoError(t, err)
 				assert.Equal(t, ok, true)
 
-				err = binder.Traverse(
-					Options(
-						OptionTagKey([]string{"json"}),
-						OptionConversion(conversion.Json()...),
-					),
-				)
-
 				return binder
 
 			},
-			source: func() container.GetAny {
-
-				bytes, err := json.Marshal("a")
-				assert.NoError(t, err)
-
-				result, err := data.NewJson(bytes)
-				assert.NoError(t, err)
-				return result
-			}(),
+			source: container.NewValue[string]("a"),
 		},
 		{
-			name:     "success int8",
+			name:     "success int8 json",
 			isSet:    true,
 			instance: lo.ToPtr[int8](0),
 			expect:   lo.ToPtr[int8](8),
@@ -73,12 +58,10 @@ func TestPrimitive(t *testing.T) {
 				assert.NoError(t, err)
 				assert.Equal(t, ok, true)
 
-				err = binder.Traverse(
-					Options(
-						OptionTagKey([]string{"json"}),
-						OptionConversion(conversion.Json()...),
-					),
-				)
+				err = binder.Traverse(Options(
+					OptionTagKey([]string{"json"}),
+					OptionConversion(conversion.Json()...),
+				))
 
 				return binder
 
@@ -94,7 +77,7 @@ func TestPrimitive(t *testing.T) {
 			}(),
 		},
 		{
-			name:     "success float32",
+			name:     "success float32 from json",
 			isSet:    true,
 			instance: lo.ToPtr[float32](0),
 			expect:   lo.ToPtr[float32](10.25),
