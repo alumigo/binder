@@ -33,18 +33,18 @@ func NewInterfaceReflect(n schema.Schema) (Bind, bool, error) {
 	return result, true, nil
 }
 
-func (this *InterfaceReflect) Option(options ...schema.Traverser) error {
+//func (this *InterfaceReflect) Option(options ...schema.Traverser) error {
+//
+//	return schema.Observers(options).Observe(this)
+//}
+//
+//func (this *InterfaceReflect) OptionRecursive(options ...schema.Traverser) error {
+//
+//	return this.Option(options...)
+//
+//}
 
-	return schema.Observers(options).Observe(this)
-}
-
-func (this *InterfaceReflect) OptionRecursive(options ...schema.Traverser) error {
-
-	return this.Option(options...)
-
-}
-
-//func (this *InterfaceReflect) Traverse(fn schema.Option) error {
+//func (this *InterfaceReflect) Traverse(fn schema.Traverser) error {
 //
 //	fn(this)
 //

@@ -18,7 +18,7 @@ func init() {
 
 	factories = []AutoFactory{
 		NewAny,
-		NewPrimitiveSchema,
+		NewPrimitiveReflect,
 		NewStructReflect,
 		NewSliceReflect,
 		NewPointerReflect,

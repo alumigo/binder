@@ -8,7 +8,7 @@ import (
 )
 
 type Primitive[T types.Primitive] struct {
-	*schema.Primitive[T]
+	*schema.Primitive
 
 	ComposeConversion[T]
 	ComposeValidator[T]
@@ -22,7 +22,7 @@ func NewPrimitive[T types.Primitive](n schema.Schema) (Bind, bool, error) {
 	//}
 
 	result := &Primitive[T]{
-		Primitive: n.(*schema.Primitive[T]),
+		Primitive: n.(*schema.Primitive),
 	}
 	result.ComposeTraverseSelf.Schema = result
 

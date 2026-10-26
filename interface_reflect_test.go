@@ -43,7 +43,7 @@ func TestInterfaceReflect(t *testing.T) {
 			settable: true,
 			bindFn: func(binder *InterfaceReflect) {
 
-				_ = binder.OptionRecursive(func(node schema.Schema) error {
+				_ = binder.Traverse(func(node schema.Schema) error {
 					b := node.(Bind)
 					b.AddConversions([]conversion.ConversionAny{
 						conversion.NewPointerDereference[any, time.Time](conversion.NewJsonUnmarshaler[*time.Time](function.New[time.Time], json.Marshal)),
@@ -73,7 +73,7 @@ func TestInterfaceReflect(t *testing.T) {
 			settable: true,
 			bindFn: func(binder *InterfaceReflect) {
 
-				_ = binder.OptionRecursive(func(node schema.Schema) error {
+				_ = binder.Traverse(func(node schema.Schema) error {
 					b := node.(Bind)
 					b.AddConversions([]conversion.ConversionAny{
 						conversion.NewPointerDereference[any, time.Time](conversion.NewJsonUnmarshaler[*time.Time](function.New[time.Time], json.Marshal)),
@@ -105,7 +105,7 @@ func TestInterfaceReflect(t *testing.T) {
 			settable: true,
 			bindFn: func(binder *InterfaceReflect) {
 
-				_ = binder.OptionRecursive(func(node schema.Schema) error {
+				_ = binder.Traverse(func(node schema.Schema) error {
 					b := node.(Bind)
 					b.AddConversions([]conversion.ConversionAny{
 						conversion.NewPointerDereference[any, time.Time](conversion.NewJsonUnmarshaler[*time.Time](function.New[time.Time], json.Marshal)),
@@ -145,7 +145,7 @@ func TestInterfaceReflect(t *testing.T) {
 			settable: true,
 			bindFn: func(binder *InterfaceReflect) {
 
-				_ = binder.OptionRecursive(func(node schema.Schema) error {
+				_ = binder.Traverse(func(node schema.Schema) error {
 					b := node.(Bind)
 					b.AddConversions([]conversion.ConversionAny{
 						conversion.NewPointerDereference[any, time.Time](conversion.NewJsonUnmarshaler[*time.Time](function.New[time.Time], json.Marshal)),
@@ -179,7 +179,7 @@ func TestInterfaceReflect(t *testing.T) {
 			settable: true,
 			bindFn: func(binder *InterfaceReflect) {
 
-				_ = binder.OptionRecursive(func(node schema.Schema) error {
+				_ = binder.Traverse(func(node schema.Schema) error {
 					b := node.(Bind)
 					b.AddConversions([]conversion.ConversionAny{
 						conversion.NewPointerDereference[any, time.Time](conversion.NewJsonUnmarshaler[*time.Time](function.New[time.Time], json.Marshal)),
@@ -219,7 +219,7 @@ func TestInterfaceReflect(t *testing.T) {
 			settable: true,
 			bindFn: func(binder *InterfaceReflect) {
 
-				_ = binder.OptionRecursive(func(node schema.Schema) error {
+				_ = binder.Traverse(func(node schema.Schema) error {
 					b := node.(Bind)
 					b.AddConversions([]conversion.ConversionAny{
 						conversion.NewPointerDereference[any, time.Time](conversion.NewJsonUnmarshaler[*time.Time](function.New[time.Time], json.Marshal)),
