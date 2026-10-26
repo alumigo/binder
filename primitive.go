@@ -1,8 +1,6 @@
 package binder
 
 import (
-	"reflect"
-
 	"github.com/alumigo/container"
 	"github.com/alumigo/errors"
 	"github.com/alumigo/schema"
@@ -19,9 +17,9 @@ type Primitive[T types.Primitive] struct {
 
 func NewPrimitive[T types.Primitive](n schema.Schema) (Bind, bool, error) {
 
-	if reflect.TypeFor[T]() != n.Type() {
-		return nil, false, nil
-	}
+	//if reflect.TypeFor[T]() != n.Type() {
+	//	return nil, false, nil
+	//}
 
 	result := &Primitive[T]{
 		Primitive: n.(*schema.Primitive[T]),
@@ -31,16 +29,6 @@ func NewPrimitive[T types.Primitive](n schema.Schema) (Bind, bool, error) {
 	return result, true, nil
 
 }
-
-//func (this *Primitive[T]) Option(options ...schema.Option) error {
-//
-//	return schema.Observers(options).Observe(this)
-//}
-//
-//func (this *Primitive[T]) OptionRecursive(options ...schema.Option) error {
-//
-//	return this.Option(options...)
-//}
 
 func (this *Primitive[T]) Set(rv *T, value container.GetAny) (ok bool, err error) {
 
