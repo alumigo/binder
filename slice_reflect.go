@@ -185,6 +185,9 @@ func (this *SliceReflect) SetAny(target any, value container.GetAny) (bool, erro
 
 	rv := reflect.ValueOf(target)
 
+	//g := rv.Interface()
+	//_ = g
+
 	if len(this.conversion) > 0 {
 
 		return this.SetConverted(rv, value)
