@@ -6,6 +6,7 @@ import (
 
 	"github.com/alumigo/container"
 	"github.com/alumigo/conversion"
+	"github.com/alumigo/errors"
 	"github.com/alumigo/schema"
 	"github.com/gookit/goutil/arrutil"
 )
@@ -84,16 +85,16 @@ func NewPrimitiveReflect(n schema.Schema) (Bind, bool, error) {
 //	}, true, nil
 //}
 
-func (this *PrimitiveReflect) Option(options ...schema.Traverser) error {
-
-	return schema.Observers(options).Observe(this)
-}
-
-func (this *PrimitiveReflect) OptionRecursive(options ...schema.Traverser) error {
-
-	return this.Option(options...)
-
-}
+//func (this *PrimitiveReflect) Option(options ...schema.Traverser) error {
+//
+//	return schema.Observers(options).Observe(this)
+//}
+//
+//func (this *PrimitiveReflect) OptionRecursive(options ...schema.Traverser) error {
+//
+//	return this.Option(options...)
+//
+//}
 
 //func (this *PrimitiveReflect) Traverse(fn schema.Option) error {
 //
@@ -106,8 +107,8 @@ func (this *PrimitiveReflect) AddConversions(conversions []conversion.Conversion
 	this.conversions.AddAny(conversions)
 	this.conversions = slices.Clip(arrutil.Filter(this.conversions, func(v conversion.ConversionAny) bool {
 
-		_, ok := this.getDirect(container.NewValue[any](v.ZeroTargetAny()))
-		return ok
+		_, err := this.getDirect(container.NewValue[any](v.ZeroTargetAny()))
+		return err == nil
 
 		//Type := reflect.TypeOf(v.ZeroTargetAny())
 		//
@@ -128,12 +129,15 @@ func (this *PrimitiveReflect) SetAny(rv any, value container.GetAny) (bool, erro
 	}
 
 	if !ok {
-		data, ok = this.getDirect(value)
+		data, err = this.getDirect(value)
+		if err != nil {
+			return false, err
+		}
 	}
 
-	if !ok {
-		return false, nil
-	}
+	//if !ok {
+	//	return false, nil
+	//}
 
 	err = this.ValidateAny(data)
 	if err != nil {
@@ -155,41 +159,16 @@ func (this *PrimitiveReflect) getConversion(value container.GetAny) (any, bool, 
 
 }
 
-func (this *PrimitiveReflect) getDirect(value container.GetAny) (any, bool) {
+func (this *PrimitiveReflect) getDirect(value container.GetAny) (any, error) {
 
 	data := value.GetAny()
 	if this.Primitive.Type() == reflect.TypeOf(data) {
 
-		return data, true
+		return data, nil
 	}
 
-	return nil, false
+	return nil, errors.NewType(this.Primitive.Type(), reflect.TypeOf(data))
 
-	//data, ok := value.GetAny().(T)
-	//return data, ok
-	//
-	//result, ok, err := this.conversions.ConvertAny(value.GetAny())
-	//if err != nil {
-	//	return false, err
-	//}
-	//
-	//if !ok {
-	//	result = value.GetAny()
-	//
-	//	//resultType := reflect.TypeOf(result)
-	//	//if !this.Interface.Implement(resultType) {
-	//	//	return false, errors.NewType(this.Interface.Type(), resultType)
-	//	//}
-	//}
-	//
-	//err = this.ValidateAny(result)
-	//if err != nil {
-	//	return false, err
-	//}
-	//
-	//reflect.ValueOf(rv).Elem().Set(reflect.ValueOf(result))
-	//
-	//return true, nil
 }
 
 func (this *PrimitiveReflect) IsSettable(value any) (ok bool) {
