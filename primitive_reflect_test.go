@@ -43,7 +43,7 @@ func TestPrimitiveString(t *testing.T) {
 		settable bool
 	}{
 		{
-			name:     "success direct",
+			name:     "success named direct",
 			isSet:    true,
 			instance: new(TestNamedString("")),
 			expect:   new(TestNamedString("a")),
@@ -60,10 +60,10 @@ func TestPrimitiveString(t *testing.T) {
 			source: container.NewValue[TestNamedString]("a"),
 		},
 		{
-			name:     "failed original",
-			isSet:    false,
+			name:     "success named from string",
+			isSet:    true,
 			instance: new(TestNamedString("")),
-			expect:   new(TestNamedString("")),
+			expect:   new(TestNamedString("a")),
 			settable: true,
 			bindFn: func() Bind {
 
@@ -77,10 +77,10 @@ func TestPrimitiveString(t *testing.T) {
 			source: container.NewValue("a"),
 		},
 		{
-			name:     "success converted",
+			name:     "success converted to string",
 			isSet:    true,
 			instance: new(TestNamedString("")),
-			expect:   new(TestNamedString("a")),
+			expect:   new(TestNamedString("1")),
 			settable: true,
 			bindFn: func() Bind {
 
@@ -90,13 +90,16 @@ func TestPrimitiveString(t *testing.T) {
 
 				err = binder.Traverse(Options(
 					//OptionTagKey([]string{"json"}),
-					OptionConversion(conversion.NewWrapAnySource[string, TestNamedString](conversion.NewStringApproximate[TestNamedString]())),
+					OptionConversion(
+						conversion.NewStringFromInteger(),
+						//conversion.NewStringApproximate[TestNamedString](),
+					),
 				))
 
 				return binder
 
 			},
-			source: container.NewValue("a"),
+			source: container.NewValue(1),
 		},
 		{
 			name:     "success field struct",

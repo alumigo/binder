@@ -17,10 +17,6 @@ type Primitive[T types.Primitive] struct {
 
 func NewPrimitive[T types.Primitive](n schema.Schema) (Bind, bool, error) {
 
-	//if reflect.TypeFor[T]() != n.Type() {
-	//	return nil, false, nil
-	//}
-
 	result := &Primitive[T]{
 		Primitive: n.(*schema.Primitive),
 	}
@@ -35,33 +31,30 @@ func (this *Primitive[T]) Set(rv *T, value container.GetAny) (ok bool, err error
 	var result T
 	raw := value.GetAny()
 
-	if len(this.Conversion) > 0 {
+	result, ok = raw.(T)
 
-		result, ok, err = this.Conversion.Convert(raw)
-		if err != nil {
-			return false, err
-		}
-		if !ok {
-			return false, errors.NewTypeFromValue(result, raw)
+	if !ok {
+
+		if len(this.Conversion) > 0 {
+
+			result, ok, err = this.Conversion.Convert(raw)
+			if err != nil {
+				return false, err
+			}
 		}
 	}
 
 	if !ok {
 
-		result, ok = raw.(T)
-
-		if !ok {
-
-			return false, errors.NewTypeFromValue(result, raw)
-		}
+		return false, errors.NewTypeFromValue(result, raw)
 	}
-
-	*rv = result
 
 	err = this.Validator.Validate(result)
 	if err != nil {
 		return false, err
 	}
+
+	*rv = result
 
 	return true, nil
 }

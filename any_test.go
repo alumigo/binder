@@ -30,7 +30,23 @@ func TestAny(t *testing.T) {
 		settable bool
 	}{
 		{
-			name:  "success",
+			name:  "direct",
+			isSet: true,
+			instance: func() any {
+				var a any
+				return &a
+			}(),
+			expect:   "str",
+			settable: true,
+			bindFn: func(binder *Any) {
+
+			},
+			source: func() container.GetAny {
+				return container.NewValue("str")
+			}(),
+		},
+		{
+			name:  "json conversion",
 			isSet: true,
 			instance: func() any {
 				var a any

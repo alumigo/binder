@@ -33,7 +33,24 @@ func TestInterfaceReflect(t *testing.T) {
 		settable bool
 	}{
 		{
-			name:  "success",
+			name:  "direct",
+			isSet: true,
+			instance: func() *json.Unmarshaler {
+				var val json.Unmarshaler
+				return &val
+			}(),
+			expect:   &frozenTime,
+			settable: true,
+			bindFn: func(binder *InterfaceReflect) {
+
+			},
+			source: func() container.GetAny {
+
+				return container.NewValue(&frozenTime)
+			}(),
+		},
+		{
+			name:  "json",
 			isSet: true,
 			instance: func() (_ *json.Unmarshaler) {
 				var val json.Unmarshaler

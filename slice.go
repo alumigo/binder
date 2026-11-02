@@ -47,21 +47,6 @@ func (this *Slice[S, E]) Element() schema.Schema {
 	return this.item
 }
 
-//func (this *Slice[S, E]) Option(options ...schema.Option) error {
-//
-//	return schema.Observers(options).Observe(this)
-//}
-//
-//func (this *Slice[S, E]) OptionRecursive(options ...schema.Option) error {
-//
-//	err := this.Option(options...)
-//	if err != nil {
-//		return err
-//	}
-//
-//	return this.item.OptionRecursive(options...)
-//}
-
 func (this *Slice[S, E]) Traverse(fn schema.Traverser) error {
 
 	err := fn(this)
@@ -95,23 +80,56 @@ func (this *Slice[S, E]) SetAny(rv any, value container.GetAny) (bool, error) {
 	return this.Set(rv.(*[]E), value)
 
 }
+func (this *Slice[S, E]) setDirect(slice *[]E, value container.GetAny) bool {
 
-func (this *Slice[S, E]) Set(slice *[]E, value container.GetAny) (bool, error) {
-
-	if len(this.Conversion) > 0 {
-
-		return this.SetConverted(slice, value)
+	switch asserted := value.GetAny().(type) {
+	case S:
+		*slice = asserted
+		return true
+	case []E:
+		*slice = asserted
+		return true
+	default:
+		return false
 	}
 
-	return this.SetIterator(slice, value)
 }
 
-func (this *Slice[S, E]) SetIterator(target *[]E, source container.GetAny) (bool, error) {
+func (this *Slice[S, E]) Set(slice *[]E, value container.GetAny) (ok bool, err error) {
 
-	sourceKeyValue, srcOk := source.(container.MapGetAny)
-	if !srcOk {
-		return false, errors.NewTypeFromValue(sourceKeyValue, source)
+	sourceKeyValue, isKeyValue := value.(container.MapGetAny)
+	if isKeyValue {
+		ok, err = this.setIterator(slice, sourceKeyValue)
+		if err != nil {
+			return false, err
+		}
 	}
+
+	if !ok {
+		ok = this.setDirect(slice, value)
+	}
+
+	if !ok && len(this.Conversion) > 0 {
+
+		ok, err = this.setConverted(slice, value)
+	}
+
+	if !ok {
+		if !isKeyValue {
+			return false, errors.NewTypeFromValue(slice, value.GetAny())
+		}
+	}
+
+	err = this.Validator.Validate(*slice)
+	if err != nil {
+		return false, err
+	}
+
+	return ok, nil
+
+}
+
+func (this *Slice[S, E]) setIterator(target *[]E, source container.MapGetAny) (bool, error) {
 
 	closureArg := struct {
 		errs   errors.Map
@@ -124,7 +142,7 @@ func (this *Slice[S, E]) SetIterator(target *[]E, source container.GetAny) (bool
 
 	currentLength := len(closureArg.values)
 
-	sourceKeyValue.IterateAny(func(k any, v any) bool {
+	source.IterateAny(func(k any, v any) bool {
 
 		i, ok := k.(int)
 		if !ok {
@@ -175,11 +193,6 @@ func (this *Slice[S, E]) SetIterator(target *[]E, source container.GetAny) (bool
 		return false, closureArg.errs
 	}
 
-	err := this.Validator.Validate(closureArg.values)
-	if err != nil {
-		return false, err
-	}
-
 	if closureArg.isSet {
 		*target = closureArg.values
 	}
@@ -187,24 +200,13 @@ func (this *Slice[S, E]) SetIterator(target *[]E, source container.GetAny) (bool
 
 }
 
-func (this *Slice[S, E]) SetConverted(target *[]E, v container.GetAny) (ok bool, err error) {
+func (this *Slice[S, E]) setConverted(target *[]E, v container.GetAny) (ok bool, err error) {
 
 	var result S
 
 	result, ok, err = this.Conversion.Convert(v.GetAny())
-	if err != nil {
-		return false, err
-	}
-
-	if !ok {
-
-		// fall back to iterator
-		return this.SetIterator(target, v)
-	}
-
-	err = this.Validator.Validate(result)
-	if err != nil {
-		return false, err
+	if !ok || err != nil {
+		return ok, err
 	}
 
 	*target = result

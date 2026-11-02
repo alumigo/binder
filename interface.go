@@ -4,6 +4,7 @@ import (
 	"reflect"
 
 	"github.com/alumigo/container"
+	"github.com/alumigo/errors"
 	"github.com/alumigo/schema"
 )
 
@@ -45,12 +46,6 @@ func (this *Interface[T]) OptionRecursive(options ...schema.Traverser) error {
 
 }
 
-//func (this *Interface[T]) Traverse(fn func(schema.Schema)) {
-//
-//	fn(this)
-//
-//}
-
 func (this *Interface[T]) ConcreteNode() schema.Schema {
 
 	return this
@@ -58,24 +53,30 @@ func (this *Interface[T]) ConcreteNode() schema.Schema {
 
 func (this *Interface[T]) Set(rv *T, value container.GetAny) (bool, error) {
 
-	result, ok, err := this.Conversion.Convert(value.GetAny())
+	rawValue := value.GetAny()
+	result, ok := rawValue.(T)
+
+	var err error
+	if !ok {
+		result, ok, err = this.Conversion.Convert(value.GetAny())
+		if err != nil {
+			return false, err
+		}
+	}
+
+	if !ok {
+		return false, errors.NewType(this.Type(), reflect.TypeOf(rawValue))
+	}
+
+	err = this.Validator.Validate(result)
 	if err != nil {
 		return false, err
 	}
 
-	if ok {
-		*rv = result
+	*rv = result
 
-		err = this.Validator.Validate(result)
-		if err != nil {
-			return false, err
-		}
+	return true, nil
 
-		return true, nil
-
-	}
-
-	return false, nil
 }
 
 func (this *Interface[T]) SetAny(rv any, value container.GetAny) (bool, error) {

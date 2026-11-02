@@ -63,25 +63,6 @@ func (this *MapReflect) Key() schema.Schema {
 	return this.key
 }
 
-//func (this *MapReflect) Option(options ...schema.Option) error {
-//
-//	return schema.Observers(options).Observe(this)
-//}
-//func (this *MapReflect) OptionRecursive(options ...schema.Option) error {
-//
-//	err := this.Option(options...)
-//	if err != nil {
-//		return err
-//	}
-//
-//	err = this.item.OptionRecursive(options...)
-//	if err != nil {
-//		return err
-//	}
-//
-//	return this.key.OptionRecursive(options...)
-//}
-
 func (this *MapReflect) Traverse(fn schema.Traverser) error {
 
 	err := fn(this)
@@ -98,17 +79,12 @@ func (this *MapReflect) Traverse(fn schema.Traverser) error {
 
 }
 
-func (this *MapReflect) SetIteratorReflect(dest reflect.Value, source container.GetAny) (bool, error) {
+func (this *MapReflect) setIteratorReflect(dest reflect.Value, sourceKeyValue container.MapGetAny) (bool, error) {
 
 	values := dest.Elem()
 
 	if values.IsNil() {
 		values = reflect.MakeMap(this.Map.Type())
-	}
-
-	sourceKeyValue, ok := source.(container.MapGetAny)
-	if !ok {
-		return false, errors.NewTypeFromValue(sourceKeyValue, source)
 	}
 
 	closureArg := struct {
@@ -120,6 +96,7 @@ func (this *MapReflect) SetIteratorReflect(dest reflect.Value, source container.
 
 	sourceKeyValue.IterateAny(func(k any, v any) bool {
 
+		var ok bool
 		var err error
 		key := reflect.New(this.key.Type())
 
@@ -168,11 +145,6 @@ func (this *MapReflect) SetIteratorReflect(dest reflect.Value, source container.
 		return false, closureArg.errs
 	}
 
-	err := this.Validator.ValidateAny(values.Interface())
-	if err != nil {
-		return false, err
-	}
-
 	dest.Elem().Set(values)
 
 	return closureArg.isSet, nil
@@ -183,35 +155,65 @@ func (this *MapReflect) ConcreteNode() schema.Schema {
 	return this
 }
 
-func (this *MapReflect) SetConvertedReflect(rv reflect.Value, value container.GetAny) (bool, error) {
+func (this *MapReflect) setConvertedReflect(rv reflect.Value, value container.GetAny) (bool, error) {
 
 	result, ok, err := this.conversions.ConvertAny(value.GetAny())
-	if err != nil {
-		return false, err
-	}
-	if !ok {
-		return this.SetIteratorReflect(rv, value)
-	}
-
-	err = this.Validator.ValidateAny(result)
-	if err != nil {
-		return false, err
+	if !ok || err != nil {
+		return ok, err
 	}
 
 	rv.Elem().Set(reflect.ValueOf(result))
 	return true, nil
 }
 
-func (this *MapReflect) SetAny(target any, value container.GetAny) (bool, error) {
+func (this *MapReflect) setDirect(rv reflect.Value, value container.GetAny) bool {
 
-	rv := reflect.ValueOf(target)
+	raw := value.GetAny()
 
-	if len(this.conversions) > 0 {
+	if this.Type() == reflect.TypeOf(raw) {
 
-		return this.SetConvertedReflect(rv, value)
+		rv.Elem().Set(reflect.ValueOf(raw))
+		return true
 	}
 
-	return this.SetIteratorReflect(rv, value)
+	return false
+}
+
+func (this *MapReflect) SetAny(target any, value container.GetAny) (ok bool, err error) {
+
+	targetRV := reflect.ValueOf(target)
+	sourceKeyValue, isKeyValue := value.(container.MapGetAny)
+	if isKeyValue {
+		ok, err = this.setIteratorReflect(targetRV, sourceKeyValue)
+		if err != nil {
+			return false, err
+		}
+	}
+
+	if !ok {
+		ok = this.setDirect(targetRV, value)
+	}
+
+	if !ok && len(this.conversions) > 0 {
+
+		ok, err = this.setConvertedReflect(targetRV, value)
+		if err != nil {
+			return false, err
+		}
+	}
+
+	if !ok {
+		if !isKeyValue {
+			return false, errors.NewType(targetRV.Type(), reflect.TypeOf(value.GetAny()))
+		}
+	}
+
+	err = this.Validator.ValidateAny(targetRV.Elem().Interface())
+	if err != nil {
+		return false, err
+	}
+
+	return ok, nil
 
 }
 

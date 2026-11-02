@@ -11,7 +11,6 @@ type FieldReflect struct {
 	nodeField
 
 	ComposeBind
-	//schema.ComposeTraverseSelf
 }
 
 func NewFieldReflect(field schema.Field) (*FieldReflect, bool, error) {
@@ -25,7 +24,6 @@ func NewFieldReflect(field schema.Field) (*FieldReflect, bool, error) {
 		nodeField:   field,
 		ComposeBind: bind,
 	}
-	//result.ComposeTraverseSelf.Schema = result
 
 	return result, true, nil
 }
@@ -35,16 +33,6 @@ func (this *FieldReflect) SetReflect(dest reflect.Value, value container.GetAny)
 	ptr := this.nodeField.StructField(dest.Elem()).Addr().Interface()
 	return this.ComposeBind.SetAny(ptr, value)
 }
-
-//func (this *FieldReflect) Option(options ...schema.Option) error {
-//
-//	return this.ComposeBind.Option(options...)
-//}
-//
-//func (this *FieldReflect) OptionRecursive(options ...schema.Option) error {
-//
-//	return this.ComposeBind.OptionRecursive(options...)
-//}
 
 func (this *FieldReflect) Traverse(fn schema.Traverser) error {
 

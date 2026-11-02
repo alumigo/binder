@@ -1,6 +1,8 @@
 package binder
 
 import (
+	"reflect"
+
 	"github.com/alumigo/container"
 	"github.com/alumigo/errors"
 	"github.com/alumigo/schema"
@@ -65,26 +67,6 @@ func (this *Map[M, K, V]) Key() schema.Schema {
 	return this.key
 }
 
-//func (this *Map[M, K, V]) Option(options ...schema.Option) error {
-//
-//	return schema.Observers(options).Observe(this)
-//}
-//
-//func (this *Map[M, K, V]) OptionRecursive(options ...schema.Option) error {
-//
-//	err := this.Option(options...)
-//	if err != nil {
-//		return err
-//	}
-//
-//	err = this.key.OptionRecursive(options...)
-//	if err != nil {
-//		return err
-//	}
-//
-//	return this.item.OptionRecursive(options...)
-//}
-
 func (this *Map[M, K, V]) Traverse(fn schema.Traverser) error {
 
 	err := fn(this)
@@ -110,26 +92,19 @@ func (this *Map[M, K, V]) SetConverted(target *M, v container.GetAny) (ok bool, 
 		return false, err
 	}
 	if ok {
+		return this.setIterateDirect(target, result), nil
 
-		*target = result
-
-		return true, nil
 	}
 
-	// fall back to iterator
-	return this.SetIterator(target, v)
+	return false, nil
 }
 
-func (this *Map[M, K, V]) SetIterator(target *M, source container.GetAny) (bool, error) {
-
-	sourceKeyValue, ok1 := source.(container.MapGetAny)
-	if !ok1 {
-		return false, errors.NewTypeFromValue(sourceKeyValue, source)
-	}
+func (this *Map[M, K, V]) setIterator(target *M, source container.MapGetAny) (bool, error) {
 
 	closureArg := struct {
 		errs   errors.Map
 		values M
+		isSet  bool
 	}{
 		errs: errors.Map{},
 	}
@@ -140,9 +115,9 @@ func (this *Map[M, K, V]) SetIterator(target *M, source container.GetAny) (bool,
 		closureArg.values = make(M)
 	}
 
-	currentLength := len(closureArg.values)
+	//currentLength := len(closureArg.values)
 
-	sourceKeyValue.IterateAny(func(k any, v any) bool {
+	source.IterateAny(func(k any, v any) bool {
 
 		var key K
 
@@ -174,6 +149,7 @@ func (this *Map[M, K, V]) SetIterator(target *M, source container.GetAny) (bool,
 		}
 
 		closureArg.values[key] = val
+		closureArg.isSet = true
 		return true
 	})
 
@@ -182,12 +158,7 @@ func (this *Map[M, K, V]) SetIterator(target *M, source container.GetAny) (bool,
 		return false, closureArg.errs
 	}
 
-	err := this.Validator.Validate(closureArg.values)
-	if err != nil {
-		return false, err
-	}
-
-	if currentLength != len(closureArg.values) {
+	if closureArg.isSet {
 
 		*target = closureArg.values
 		return true, nil
@@ -201,14 +172,65 @@ func (this *Map[M, K, V]) SetAny(target any, value container.GetAny) (bool, erro
 	return this.Set(target.(*M), value)
 }
 
-func (this *Map[M, K, V]) Set(target *M, value container.GetAny) (bool, error) {
+func (this *Map[M, K, V]) setIterateDirect(target *M, value M) bool {
 
-	if len(this.Conversion) > 0 {
-
-		return this.SetConverted(target, value)
+	valueLen := len(value)
+	if valueLen == 0 {
+		return false
 	}
 
-	return this.SetIterator(target, value)
+	deref := *target
+	if deref == nil {
+		*target = value
+	}
+
+	for k, v := range value {
+		deref[k] = v
+	}
+
+	return true
+
+}
+
+func (this *Map[M, K, V]) Set(target *M, value container.GetAny) (ok bool, err error) {
+
+	sourceKeyValue, isKeyValue := value.(container.MapGetAny)
+	if isKeyValue {
+		ok, err = this.setIterator(target, sourceKeyValue)
+		if err != nil {
+			return false, err
+		}
+	}
+
+	if !ok {
+		switch asserted := value.GetAny().(type) {
+		case M:
+			ok = this.setIterateDirect(target, asserted)
+		case map[K]V:
+			ok = this.setIterateDirect(target, asserted)
+		}
+	}
+
+	if !ok && len(this.Conversion) > 0 {
+
+		ok, err = this.SetConverted(target, value)
+		if err != nil {
+			return false, err
+		}
+	}
+
+	if !ok {
+		if !isKeyValue {
+			return false, errors.NewType(this.Type(), reflect.TypeOf(value.GetAny()))
+		}
+	}
+
+	err = this.Validator.Validate(*target)
+	if err != nil {
+		return false, err
+	}
+
+	return ok, nil
 }
 
 func (this *Map[M, K, V]) ConcreteNode() schema.Schema {

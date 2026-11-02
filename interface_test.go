@@ -48,7 +48,24 @@ func TestInterface(t *testing.T) {
 		settable bool
 	}{
 		{
-			name:  "success",
+			name:  "direct",
+			isSet: true,
+			instance: func() (_ *encoding.TextUnmarshaler) {
+				var val encoding.TextUnmarshaler
+				return &val
+			}(),
+			expect:   &frozenTime,
+			settable: true,
+			bindFn: func(binder *Interface[encoding.TextUnmarshaler]) {
+
+			},
+			source: func() container.GetAny {
+
+				return container.NewValue(&frozenTime)
+			}(),
+		},
+		{
+			name:  "json",
 			isSet: true,
 			instance: func() (_ *encoding.TextUnmarshaler) {
 				var val encoding.TextUnmarshaler
@@ -312,8 +329,6 @@ func TestInterface(t *testing.T) {
 			ok = false
 			if testCase.source != nil {
 				ok, err = binder.SetAny(testCase.instance, testCase.source)
-			} else {
-				err = binder.ValidateAny(testCase.instance)
 			}
 
 			if testCase.error != nil {

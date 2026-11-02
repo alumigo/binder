@@ -40,32 +40,6 @@ func NewPointer[T any](n schema.Schema) (Bind, bool, error) {
 
 }
 
-func (this *Pointer[T]) extractNonNil(target **T) *T {
-
-	data := *target
-
-	if data == nil {
-		return new(T)
-	}
-
-	return data
-}
-
-//func (this *Pointer[T]) Option(options ...schema.Option) error {
-//
-//	return schema.Observers(options).Observe(this)
-//}
-//
-//func (this *Pointer[T]) OptionRecursive(options ...schema.Option) error {
-//
-//	err := this.Option(options...)
-//	if err != nil {
-//		return err
-//	}
-//
-//	return this.item.OptionRecursive(options...)
-//}
-
 func (this *Pointer[T]) Traverse(fn schema.Traverser) error {
 
 	err := fn(this)
@@ -77,7 +51,18 @@ func (this *Pointer[T]) Traverse(fn schema.Traverser) error {
 
 }
 
-func (this *Pointer[T]) SetConversion(target **T, value container.GetAny) (bool, error) {
+func (this *Pointer[T]) extractNonNil(target **T) *T {
+
+	data := *target
+
+	if data == nil {
+		return new(T)
+	}
+
+	return data
+}
+
+func (this *Pointer[T]) setConversion(target **T, value container.GetAny) (bool, error) {
 
 	result, ok, err := this.Conversion.Convert(value.GetAny())
 	if err != nil {
@@ -86,12 +71,7 @@ func (this *Pointer[T]) SetConversion(target **T, value container.GetAny) (bool,
 	if !ok {
 
 		// fall back to iterator
-		return this.SetElement(target, value)
-	}
-
-	err = this.Validator.Validate(result)
-	if err != nil {
-		return false, err
+		return this.setElement(target, value)
 	}
 
 	*target = result
@@ -99,7 +79,7 @@ func (this *Pointer[T]) SetConversion(target **T, value container.GetAny) (bool,
 	return true, nil
 }
 
-func (this *Pointer[T]) SetElement(target **T, value container.GetAny) (bool, error) {
+func (this *Pointer[T]) setElement(target **T, value container.GetAny) (bool, error) {
 
 	data := this.extractNonNil(target)
 
@@ -113,14 +93,27 @@ func (this *Pointer[T]) SetElement(target **T, value container.GetAny) (bool, er
 
 }
 
-func (this *Pointer[T]) Set(target **T, value container.GetAny) (bool, error) {
+func (this *Pointer[T]) Set(target **T, value container.GetAny) (ok bool, err error) {
 
-	if len(this.Conversion) > 0 {
-
-		return this.SetConversion(target, value)
+	ok, err = this.setElement(target, value)
+	if err != nil {
+		return ok, err
 	}
 
-	return this.SetElement(target, value)
+	if !ok && len(this.Conversion) > 0 {
+
+		ok, err = this.setConversion(target, value)
+		if err != nil {
+			return ok, err
+		}
+	}
+
+	err = this.Validator.Validate(*target)
+	if err != nil {
+		return false, err
+	}
+
+	return ok, err
 
 }
 

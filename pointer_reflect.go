@@ -43,21 +43,6 @@ func (this *PointerReflect) Element() schema.Schema {
 	return this.item
 }
 
-//func (this *PointerReflect) Option(options ...schema.Option) error {
-//
-//	return schema.Observers(options).Observe(this)
-//}
-//
-//func (this *PointerReflect) OptionRecursive(options ...schema.Option) error {
-//
-//	err := this.Option(options...)
-//	if err != nil {
-//		return err
-//	}
-//
-//	return this.item.OptionRecursive(options...)
-//}
-
 func (this *PointerReflect) Traverse(fn schema.Traverser) error {
 
 	err := fn(this)
@@ -86,19 +71,14 @@ func (this *PointerReflect) extractNonNil(target reflect.Value) reflect.Value {
 	return data
 }
 
-func (this *PointerReflect) SetConverted(target reflect.Value, value container.GetAny) (bool, error) {
+func (this *PointerReflect) setConverted(target reflect.Value, value container.GetAny) (bool, error) {
 
 	result, ok, err := this.conversions.ConvertAny(value.GetAny())
 	if err != nil {
 		return false, err
 	}
 	if !ok {
-		return this.SetItem(target, value)
-	}
-
-	err = this.Validator.ValidateAny(result)
-	if err != nil {
-		return false, err
+		return this.setItem(target, value)
 	}
 
 	target.Elem().Set(reflect.ValueOf(result))
@@ -111,7 +91,7 @@ func (this *PointerReflect) ConcreteNode() schema.Schema {
 	return this.item
 }
 
-func (this *PointerReflect) SetItem(targetRv reflect.Value, value container.GetAny) (bool, error) {
+func (this *PointerReflect) setItem(targetRv reflect.Value, value container.GetAny) (bool, error) {
 
 	rv := this.extractNonNil(targetRv)
 
@@ -120,7 +100,6 @@ func (this *PointerReflect) SetItem(targetRv reflect.Value, value container.GetA
 		return false, err
 	}
 
-	err = this.Validator.ValidateAny(rv.Interface())
 	if ok {
 		targetRv.Elem().Set(rv)
 	}
@@ -129,15 +108,29 @@ func (this *PointerReflect) SetItem(targetRv reflect.Value, value container.GetA
 
 }
 
-func (this *PointerReflect) SetAny(dest any, value container.GetAny) (bool, error) {
+func (this *PointerReflect) SetAny(target any, value container.GetAny) (ok bool, err error) {
 
-	rv := reflect.ValueOf(dest)
-	if len(this.conversions) > 0 {
+	targetRV := reflect.ValueOf(target)
 
-		return this.SetConverted(rv, value)
+	ok, err = this.setItem(targetRV, value)
+	if err != nil {
+		return
 	}
 
-	return this.SetItem(rv, value)
+	if !ok && len(this.conversions) > 0 {
+
+		ok, err = this.setConverted(targetRV, value)
+		if err != nil {
+			return
+		}
+	}
+
+	err = this.Validator.ValidateAny(targetRV.Elem().Interface())
+	if err != nil {
+		return false, err
+	}
+
+	return
 }
 
 func (this *PointerReflect) IsSettable(value any) (ok bool) {

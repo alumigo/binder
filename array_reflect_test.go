@@ -36,7 +36,36 @@ func TestArrayReflect(t *testing.T) {
 		settable bool
 	}{
 		{
-			name:     "success",
+			name:     "direct",
+			isSet:    true,
+			instance: &TestArrayReflectStruct{},
+			expect: &TestArrayReflectStruct{
+				&frozenTime,
+				&frozenTime,
+				&frozenTime,
+				&frozenTime,
+				&frozenTime,
+			},
+			settable: true,
+			bindFn: func(binder *ArrayReflect) {
+
+				_ = binder.Traverse(func(node schema.Schema) error {
+					return nil
+				})
+			},
+			source: func() container.GetAny {
+
+				return container.NewValue(TestArrayReflectStruct{
+					&frozenTime,
+					&frozenTime,
+					&frozenTime,
+					&frozenTime,
+					&frozenTime,
+				})
+			}(),
+		},
+		{
+			name:     "json",
 			isSet:    true,
 			instance: &TestArrayReflectStruct{},
 			expect: &TestArrayReflectStruct{

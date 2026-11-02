@@ -9,7 +9,6 @@ import (
 
 var factories []AutoFactory
 
-// var factoriesMapped map[reflect.Type]AutoFactory
 var factoriesMapped *sync_map.Map[reflect.Type, AutoFactory]
 
 type AutoFactory func(schema.Schema) (Bind, bool, error)
@@ -350,30 +349,6 @@ func autoResolve(n schema.Schema) (result Bind, ok bool, err error) {
 
 }
 
-//func AutoFromReflectType(rt reflect.Type) (result Bind, ok bool, err error) {
-//
-//	var n schema.Schema
-//	n, ok = schema.NewAuto(rt)
-//	if !ok {
-//		return nil, false, nil
-//	}
-//
-//	return Auto(n)
-//
-//}
-
-//func AutoOption(n schema.Schema, options ...schema.Traverser) (result Bind, ok bool, err error) {
-//
-//	result, ok, err = Auto(n)
-//	if !ok || err != nil {
-//		return nil, false, err
-//	}
-//
-//	err = result.Option(options...)
-//	return nil, err == nil, err
-//
-//}
-
 func AutoFromSchema(n schema.Schema, option ...schema.Traverser) (result Bind, ok bool, err error) {
 
 	result, ok, err = autoResolve(n)
@@ -389,24 +364,6 @@ func AutoFromSchema(n schema.Schema, option ...schema.Traverser) (result Bind, o
 	return result, true, nil
 }
 
-//func AutoFromReflectionOption(rt reflect.Type, options ...schema.Traverser) (result Bind, ok bool, err error) {
-//
-//	var n schema.Schema
-//	n, ok = schema.NewAuto(rt)
-//	if !ok {
-//		return nil, false, nil
-//	}
-//
-//	result, ok, err = Auto(n)
-//	if !ok || err != nil {
-//		return nil, false, err
-//	}
-//
-//	err = result.Option(options...)
-//	return nil, err == nil, err
-//
-//}
-
 func AutoFromReflection(rt reflect.Type, options ...schema.Traverser) (result Bind, ok bool, err error) {
 
 	var n schema.Schema
@@ -417,17 +374,6 @@ func AutoFromReflection(rt reflect.Type, options ...schema.Traverser) (result Bi
 
 	return AutoFromSchema(n, options...)
 
-	//result, ok, err = autoResolve(n)
-	//if !ok || err != nil {
-	//	return nil, false, err
-	//}
-	//
-	//err = schema.Traverses(options...)(result)
-	//if err != nil {
-	//	return nil, false, err
-	//}
-	//
-	//return result, true, nil
 }
 
 func AutoFromType[T any](options ...schema.Traverser) (result Bind, ok bool, err error) {

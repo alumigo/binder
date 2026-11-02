@@ -60,16 +60,6 @@ func (this *SliceReflect) Element() schema.Schema {
 	return this.item
 }
 
-//func (this *SliceReflect) OptionRecursive(options ...schema.Option) error {
-//
-//	err := this.Option(options...)
-//	if err != nil {
-//		return err
-//	}
-//
-//	return this.item.OptionRecursive(options...)
-//}
-
 func (this *SliceReflect) Traverse(fn schema.Traverser) error {
 
 	err := fn(this)
@@ -81,12 +71,7 @@ func (this *SliceReflect) Traverse(fn schema.Traverser) error {
 
 }
 
-func (this *SliceReflect) SetIterator(dest reflect.Value, value container.GetAny) (bool, error) {
-
-	sourceKeyValue, srcOk := value.(container.MapGetAny)
-	if !srcOk {
-		return false, errors.NewTypeFromValue(sourceKeyValue, value)
-	}
+func (this *SliceReflect) setIterator(dest reflect.Value, source container.MapGetAny) (bool, error) {
 
 	destElement := dest.Elem()
 	targetLen := destElement.Len()
@@ -99,7 +84,7 @@ func (this *SliceReflect) SetIterator(dest reflect.Value, value container.GetAny
 		errs: errors.Map{},
 	}
 
-	sourceKeyValue.IterateAny(func(k any, v any) bool {
+	source.IterateAny(func(k any, v any) bool {
 
 		i, ok := k.(int)
 		if !ok {
@@ -154,46 +139,69 @@ func (this *SliceReflect) SetIterator(dest reflect.Value, value container.GetAny
 		dest.Elem().Set(slice)
 	}
 
-	err := this.Validator.ValidateAny(dest.Elem().Interface())
-	if err != nil {
-		return false, err
-	}
-
 	return closureArg.isSet, nil
 }
 
-func (this *SliceReflect) SetConverted(rv reflect.Value, value container.GetAny) (bool, error) {
+func (this *SliceReflect) setConverted(rv reflect.Value, value container.GetAny) (bool, error) {
 
 	result, ok, err := this.conversion.ConvertAny(value.GetAny())
-	if err != nil {
-		return false, err
-	}
-	if !ok {
-		return this.SetIterator(rv, value)
-	}
-
-	err = this.Validator.ValidateAny(result)
-	if err != nil {
-		return false, err
+	if !ok || err != nil {
+		return ok, err
 	}
 
 	rv.Elem().Set(reflect.ValueOf(result))
 	return true, nil
 }
 
-func (this *SliceReflect) SetAny(target any, value container.GetAny) (bool, error) {
+func (this *SliceReflect) setDirect(rv reflect.Value, value container.GetAny) bool {
 
-	rv := reflect.ValueOf(target)
+	raw := value.GetAny()
 
-	//g := rv.Interface()
-	//_ = g
+	if this.Type() == reflect.TypeOf(raw) {
 
-	if len(this.conversion) > 0 {
-
-		return this.SetConverted(rv, value)
+		rv.Elem().Set(reflect.ValueOf(raw))
+		return true
 	}
 
-	return this.SetIterator(rv, value)
+	return false
+}
+
+func (this *SliceReflect) SetAny(target any, value container.GetAny) (ok bool, err error) {
+
+	targetRV := reflect.ValueOf(target)
+	sourceKeyValue, isKeyValue := value.(container.MapGetAny)
+	if isKeyValue {
+		ok, err = this.setIterator(targetRV, sourceKeyValue)
+		if err != nil {
+			return false, err
+		}
+	}
+
+	if !ok {
+		ok = this.setDirect(targetRV, value)
+	}
+
+	if !ok && len(this.conversion) > 0 {
+
+		ok, err = this.setConverted(targetRV, value)
+		if err != nil {
+			return false, err
+		}
+	}
+
+	if !ok {
+		if !isKeyValue {
+			return false, errors.NewType(targetRV.Type(), reflect.TypeOf(value.GetAny()))
+		}
+	}
+
+	err = this.Validator.ValidateAny(targetRV.Elem().Interface())
+	if err != nil {
+		return false, err
+	}
+
+	return ok, nil
+
 }
 
 func (this *SliceReflect) IsSettable(value any) bool {

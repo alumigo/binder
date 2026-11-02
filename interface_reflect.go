@@ -33,23 +33,6 @@ func NewInterfaceReflect(n schema.Schema) (Bind, bool, error) {
 	return result, true, nil
 }
 
-//func (this *InterfaceReflect) Option(options ...schema.Traverser) error {
-//
-//	return schema.Observers(options).Observe(this)
-//}
-//
-//func (this *InterfaceReflect) OptionRecursive(options ...schema.Traverser) error {
-//
-//	return this.Option(options...)
-//
-//}
-
-//func (this *InterfaceReflect) Traverse(fn schema.Traverser) error {
-//
-//	fn(this)
-//
-//}
-
 func (this *InterfaceReflect) AddConversions(conversions []conversion.ConversionAny) {
 
 	this.conversions.AddAny(conversions)
@@ -65,28 +48,36 @@ func (this *InterfaceReflect) AddConversions(conversions []conversion.Conversion
 	}))
 }
 
-func (this *InterfaceReflect) SetAny(rv any, value container.GetAny) (bool, error) {
+func (this *InterfaceReflect) SetAny(target any, source container.GetAny) (ok bool, err error) {
 
-	result, ok, err := this.conversions.ConvertAny(value.GetAny())
-	if err != nil {
-		return false, err
+	value := source.GetAny()
+	valueRV := reflect.ValueOf(value)
+	valueRT := valueRV.Type()
+
+	ok = this.Interface.Implement(valueRT)
+	if !ok {
+
+		var converted any
+
+		converted, ok, err = this.conversions.ConvertAny(value)
+		if err != nil {
+			return false, err
+		}
+
+		valueRV = reflect.ValueOf(converted)
+		value = converted
 	}
 
 	if !ok {
-		result = value.GetAny()
-
-		resultType := reflect.TypeOf(result)
-		if !this.Interface.Implement(resultType) {
-			return false, errors.NewType(this.Interface.Type(), resultType)
-		}
+		return false, errors.NewType(this.Type(), valueRT)
 	}
 
-	err = this.ValidateAny(result)
+	err = this.ValidateAny(value)
 	if err != nil {
 		return false, err
 	}
 
-	reflect.ValueOf(rv).Elem().Set(reflect.ValueOf(result))
+	reflect.ValueOf(target).Elem().Set(valueRV)
 
 	return true, nil
 }

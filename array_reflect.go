@@ -45,20 +45,6 @@ func (this *ArrayReflect) AddConversions(conversions []conversion.ConversionAny)
 	this.conversions = slices.Clip(conversion.FilterResultFromValue(this.conversions, this.Create(), nil))
 }
 
-//func (this *ArrayReflect) Option(options ...schema.Option) error {
-//
-//	return schema.Observers(options).Observe(this)
-//}
-//func (this *ArrayReflect) OptionRecursive(options ...schema.Option) error {
-//
-//	err := this.Option(options...)
-//	if err != nil {
-//		return err
-//	}
-//
-//	return this.item.OptionRecursive(options...)
-//}
-
 func (this *ArrayReflect) Traverse(fn schema.Traverser) error {
 
 	err := fn(this)
@@ -79,15 +65,10 @@ func (this *ArrayReflect) ConcreteNode() schema.Schema {
 	return this
 }
 
-func (this *ArrayReflect) SetIterator(dest reflect.Value, value container.GetAny) (bool, error) {
+func (this *ArrayReflect) setIterator(dest reflect.Value, keyValue container.MapGetAny) (bool, error) {
 
-	sourceKeyValue, srcOk := value.(container.MapGetAny)
-	if !srcOk {
-		return false, errors.NewTypeFromValue(sourceKeyValue, value)
-	}
-
-	destElement := dest.Elem()
-	targetLen := destElement.Len()
+	targetElement := dest.Elem()
+	targetLen := targetElement.Len()
 
 	closureArg := struct {
 		errs   errors.Map
@@ -97,7 +78,7 @@ func (this *ArrayReflect) SetIterator(dest reflect.Value, value container.GetAny
 		errs: errors.Map{},
 	}
 
-	sourceKeyValue.IterateAny(func(k any, v any) bool {
+	keyValue.IterateAny(func(k any, v any) bool {
 
 		i, ok := k.(int)
 		if !ok {
@@ -118,9 +99,9 @@ func (this *ArrayReflect) SetIterator(dest reflect.Value, value container.GetAny
 		}
 
 		var err error
-		rValues := destElement.Index(i)
-		ok, err = this.item.SetAny(rValues.Addr().Interface(), item)
-		closureArg.values = append(closureArg.values, rValues)
+		rvTargetItem := targetElement.Index(i)
+		ok, err = this.item.SetAny(rvTargetItem.Addr().Interface(), item)
+		closureArg.values = append(closureArg.values, rvTargetItem)
 
 		if err != nil {
 			closureArg.errs[i] = err
@@ -139,49 +120,67 @@ func (this *ArrayReflect) SetIterator(dest reflect.Value, value container.GetAny
 		return false, closureArg.errs
 	}
 
-	err := this.ValidateAny(dest.Interface())
-	if err != nil {
-		return false, err
-	}
-
-	if closureArg.isSet {
-
-		// TODO CHeck if can be removed
-		dest.Elem().Set(destElement)
-	}
-
 	return closureArg.isSet, nil
 }
 
-func (this *ArrayReflect) SetConverted(rv reflect.Value, value container.GetAny) (bool, error) {
+func (this *ArrayReflect) setConverted(rv reflect.Value, value container.GetAny) (bool, error) {
 
 	result, ok, err := this.conversions.ConvertAny(value.GetAny())
-	if err != nil {
-		return false, err
-	}
-	if !ok {
-		return this.SetIterator(rv, value)
+	if !ok || err != nil {
+		return ok, err
 	}
 
-	err = this.ValidateAny(result)
-	if err != nil {
-		return false, err
-	}
+	return this.setDirect(rv, container.NewValue(result)), nil
 
-	rv.Elem().Set(reflect.ValueOf(result))
-	return true, nil
 }
 
-func (this *ArrayReflect) SetAny(target any, value container.GetAny) (bool, error) {
+func (this *ArrayReflect) setDirect(rv reflect.Value, value container.GetAny) bool {
+
+	directValue := value.GetAny()
+
+	if this.Type() == reflect.TypeOf(directValue) {
+
+		rv.Elem().Set(reflect.ValueOf(directValue))
+
+		return true
+	}
+
+	return false
+}
+
+func (this *ArrayReflect) SetAny(target any, source container.GetAny) (ok bool, err error) {
 
 	rv := reflect.ValueOf(target)
 
-	if len(this.conversions) > 0 {
-
-		return this.SetConverted(rv, value)
+	sourceKeyValue, isKeyValue := source.(container.MapGetAny)
+	if isKeyValue {
+		ok, err = this.setIterator(rv, sourceKeyValue)
 	}
 
-	return this.SetIterator(rv, value)
+	if !ok {
+		ok = this.setDirect(rv, source)
+	}
+
+	if !ok && len(this.conversions) > 0 {
+
+		ok, err = this.setConverted(rv, source)
+		if err != nil {
+			return ok, err
+		}
+	}
+
+	if !ok {
+		if isKeyValue {
+			return false, nil
+		}
+		return false, errors.NewType(this.Type(), reflect.TypeOf(source.GetAny()))
+	}
+
+	err = this.ValidateAny(target)
+	if err != nil {
+		return false, err
+	}
+	return ok, nil
 }
 
 func (this *ArrayReflect) IsSettable(value any) bool {

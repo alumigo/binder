@@ -59,54 +59,6 @@ func NewStructReflect(n schema.Schema) (Bind, bool, error) {
 	return result, true, nil
 }
 
-//func (this *StructReflect) Option(visitors ...schema.Option) error {
-//
-//	return schema.Observers(visitors).Observe(this)
-//
-//}
-//
-//func (this *StructReflect) OptionRecursive(options ...schema.Option) error {
-//
-//	err := this.Option(options...)
-//	if err != nil {
-//		return err
-//	}
-//
-//	for _, field := range this.fields {
-//
-//		if field == nil {
-//			continue
-//		}
-//
-//		err = field.OptionRecursive(options...)
-//		if err != nil {
-//			return err
-//		}
-//	}
-//
-//	return err
-//}
-
-//func (this *StructReflect) Traverse(fn schema.Traverser) {
-//
-//	fn(this)
-//	this.TraverseFields(fn)
-//
-//}
-//
-//func (this *StructReflect) TraverseFields(fn schema.Traverser) {
-//
-//	for _, field := range this.fields {
-//
-//		if field == nil {
-//			continue
-//		}
-//
-//		field.Traverse(fn)
-//	}
-//
-//}
-
 func (this *StructReflect) Traverse(fn schema.Traverser) error {
 
 	err := fn(this)
@@ -197,12 +149,6 @@ func (this *StructReflect) IsSettable(value any) bool {
 
 func (this *StructReflect) setIterator(target reflect.Value, sourceKeyValue container.MapGetAny) (bool, error) {
 
-	//sourceKeyValue, ok := value.(container.MapGetAny)
-	//if !ok {
-	//	//return false, errors2.NewTypeFromValue(sourceKeyValue, value)
-	//	return false, nil
-	//}
-
 	var ok bool
 	var oks bool
 	errs := errors2.Map{}
@@ -246,11 +192,6 @@ func (this *StructReflect) setIterator(target reflect.Value, sourceKeyValue cont
 			}
 		}
 
-		err = field.ValidateReflect(target)
-		if err != nil {
-			errs[tag] = err
-		}
-
 		oks = oks || ok
 	}
 
@@ -258,9 +199,7 @@ func (this *StructReflect) setIterator(target reflect.Value, sourceKeyValue cont
 		return false, errs
 	}
 
-	//err := this.ValidateReflectValue(target.Elem())
-
-	return oks /*&& err == nil,*/, nil
+	return oks, nil
 }
 
 func (this *StructReflect) setConverted(rv reflect.Value, value container.GetAny) (bool, error) {
@@ -273,56 +212,22 @@ func (this *StructReflect) setConverted(rv reflect.Value, value container.GetAny
 	if !ok || err != nil {
 		return ok, err
 	}
-	//if !ok {
-	//	return false, nil
-	//}
-
-	//if !ok {
-	//	return this.SetIterator(rv, value)
-	//}
-
-	//err = this.Validator.ValidateAny(result)
-	//if err != nil {
-	//	return false, err
-	//}
 
 	rv.Elem().Set(reflect.ValueOf(result))
 	return true, nil
 }
 
-func (this *StructReflect) setDirect(rv reflect.Value, value container.GetAny) (bool, error) {
+func (this *StructReflect) setDirect(rv reflect.Value, value container.GetAny) bool {
 
 	data := value.GetAny()
-
-	//if len(this.conversions) == 0 {
-	//
-	//	return false, nil
-	//}
-	//
-	//result, ok, err := this.conversions.ConvertAny(value.GetAny())
-	//if !ok || err != nil {
-	//	return ok, err
-	//}
-	//if !ok {
-	//	return false, nil
-	//}
-
-	//if !ok {
-	//	return this.SetIterator(rv, value)
-	//}
-
-	//err = this.Validator.ValidateAny(result)
-	//if err != nil {
-	//	return false, err
-	//}
 
 	if this.Type() == reflect.TypeOf(data) {
 
 		rv.Elem().Set(reflect.ValueOf(data))
-		return true, nil
+		return true
 	}
 
-	return false, nil
+	return false
 }
 
 func (this *StructReflect) SetAny(target any, value container.GetAny) (bool, error) {
@@ -333,48 +238,40 @@ func (this *StructReflect) SetAny(target any, value container.GetAny) (bool, err
 
 func (this *StructReflect) SetReflect(rv reflect.Value, value container.GetAny) (ok bool, err error) {
 
-	//if len(this.conversions) > 0 {
-
-	//return this.setConverted(rv, value)
-	//}
-
-	ok, err = this.setConverted(rv, value)
-	if err != nil {
-		return false, err
-	}
-
-	var isIterable bool
-	if !ok {
-
-		var mapped container.MapGetAny
-		mapped, isIterable = value.(container.MapGetAny)
-
-		if isIterable {
-			ok, err = this.setIterator(rv, mapped)
-			if err != nil {
-				return false, err
-			}
-		}
-	}
-
-	if !ok {
-		ok, err = this.setDirect(rv, value)
+	sourceKeyValue, isKeyValue := value.(container.MapGetAny)
+	if isKeyValue {
+		ok, err = this.setIterator(rv, sourceKeyValue)
 		if err != nil {
 			return false, err
 		}
 	}
 
-	if ok {
-		err = this.ValidateReflectValue(rv.Elem())
-		return err == nil, err
+	if !ok {
+		ok, err = this.setConverted(rv, value)
+		if err != nil {
+			return false, err
+		}
 	}
 
-	// if container is iterable, treat not 'ok' as empty value instead of error
-	if isIterable {
-		return false, nil
+	if !ok {
+		ok = this.setDirect(rv, value)
+
 	}
 
-	return false, errors2.NewType(rv.Type(), reflect.TypeOf(value))
+	if !ok {
+
+		// if container is iterable, treat not 'ok' as empty value instead of error
+		if !isKeyValue {
+			return false, errors2.NewType(rv.Type(), reflect.TypeOf(value))
+		}
+	}
+
+	err = this.ValidateReflectValue(rv.Elem())
+	if err != nil {
+		return false, err
+	}
+
+	return ok, err
 
 }
 
