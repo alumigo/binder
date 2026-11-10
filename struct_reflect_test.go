@@ -389,3 +389,25 @@ func TestStructReflect(t *testing.T) {
 	}
 
 }
+
+func TestStructReflectRealMapAnyFailed(t *testing.T) {
+
+	t.Parallel()
+
+	type PaymentCreate struct {
+		Info map[string]any `body:"info"`
+	}
+
+	str, ok, err := AutoFromType[PaymentCreate]()
+	assert.NoError(t, err)
+	assert.Equal(t, ok, true)
+	assert.NotNil(t, str)
+
+	str.Traverse(OptionEmbeddedConversionStructField)
+	str.Traverse(OptionEmbeddedStructField)
+	str.Traverse(OptionEmbeddedValidator)
+	str.Traverse(OptionEmbeddedValidatorStructField)
+	str.Traverse(OptionEmbeddedConversion)
+	str.Traverse(OptionEmbeddedConversionStructField)
+
+}
