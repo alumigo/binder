@@ -95,6 +95,10 @@ func (this *Pointer[T]) setElement(target **T, value container.GetAny) (bool, er
 
 func (this *Pointer[T]) Set(target **T, value container.GetAny) (ok bool, err error) {
 
+	if value.GetAny() == nil {
+		return false, nil
+	}
+
 	ok, err = this.setElement(target, value)
 	if err != nil {
 		return ok, err

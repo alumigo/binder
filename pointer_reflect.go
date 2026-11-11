@@ -110,6 +110,10 @@ func (this *PointerReflect) setItem(targetRv reflect.Value, value container.GetA
 
 func (this *PointerReflect) SetAny(target any, value container.GetAny) (ok bool, err error) {
 
+	if value.GetAny() == nil {
+		return false, nil
+	}
+
 	targetRV := reflect.ValueOf(target)
 
 	ok, err = this.setItem(targetRV, value)
