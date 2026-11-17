@@ -68,7 +68,7 @@ func (this *PrimitiveReflect) SetAny(target any, value container.GetAny) (ok boo
 	}
 
 	if !ok {
-		return false, errors.NewType(this.Primitive.Type(), reflectValue.Type())
+		return false, errors.NewType(this.Primitive.Type(), reflect.TypeOf(value.GetAny()))
 	}
 
 	err = this.ValidateAny(reflectValue.Elem())
