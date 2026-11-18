@@ -17,7 +17,7 @@ type StructFieldConversionTest struct {
 	Slice []string `json:"slice"`
 }
 
-func (this *StructFieldConversionTest) EmbeddedConversion() []addressable.Conversion {
+func (this *StructFieldConversionTest) EmbeddedConversion(any) []addressable.Conversion {
 
 	return []addressable.Conversion{
 		addressable.NewConversion(&this.Slice,

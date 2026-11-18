@@ -17,7 +17,7 @@ type TestConversionStruct struct {
 	Slice []string `json:"slice"`
 }
 
-func (this *TestConversionStruct) EmbeddedConversion() []addressable.Conversion {
+func (this *TestConversionStruct) EmbeddedConversion(any) []addressable.Conversion {
 
 	return []addressable.Conversion{
 		addressable.NewConversion(this,

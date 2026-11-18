@@ -20,7 +20,7 @@ type TestValidatorStructFieldStruct struct {
 	Map       map[int]string `json:"map"`
 }
 
-func (this *TestValidatorStructFieldStruct) EmbeddedValidator() []addressable.Validator {
+func (this *TestValidatorStructFieldStruct) EmbeddedValidator(any) []addressable.Validator {
 
 	return []addressable.Validator{
 		addressable.NewValidator(&this.Primitive,

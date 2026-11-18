@@ -6,14 +6,14 @@ import (
 )
 
 type EmbeddedValidator interface {
-	EmbeddedValidator() []addressable.Validator
+	EmbeddedValidator(any) []addressable.Validator
 }
 
-func EmbeddedValidatorExtractor(a any) ([]addressable.Validator, bool) {
+func EmbeddedValidatorExtractor(s any, embeddedParam any) ([]addressable.Validator, bool) {
 
-	v, ok := a.(EmbeddedValidator)
+	v, ok := s.(EmbeddedValidator)
 	if ok {
-		return v.EmbeddedValidator(), true
+		return v.EmbeddedValidator(embeddedParam), true
 	}
 
 	return nil, false
@@ -21,31 +21,41 @@ func EmbeddedValidatorExtractor(a any) ([]addressable.Validator, bool) {
 
 func OptionEmbeddedValidator(n schema.Schema) error {
 
-	return schema.EmbeddedTypeExtractor(EmbeddedValidatorExtractor, func(field schema.Schema, t addressable.Validator) error {
+	return OptionEmbeddedValidatorParam(nil)(n)
+}
 
-		return schema.NodeOf(func(n Bind) error {
+func OptionEmbeddedValidatorParam(param any) schema.Traverser {
 
-			n.AddValidators(t.Validators())
-			return nil
-
-		})(field)
-
-	})(n)
-
+	return schema.EmbeddedTypeExtractor(
+		func(a any) ([]addressable.Validator, bool) {
+			return EmbeddedValidatorExtractor(a, param)
+		},
+		OptionEmbeddedValidatorStructHandler,
+	)
 }
 
 func OptionEmbeddedValidatorStructField(n schema.Schema) error {
 
-	return schema.EmbeddedStructFieldTypeExtractor(EmbeddedValidatorExtractor, func(field schema.Schema, t addressable.Validator) error {
+	return OptionEmbeddedValidatorStructFieldParam(nil)(n)
+}
 
-		return schema.NodeOf(func(n Bind) error {
+func OptionEmbeddedValidatorStructFieldParam(param any) schema.Traverser {
 
-			vs := t.Validators()
-			n.AddValidators(vs)
-			return nil
+	return schema.EmbeddedStructFieldTypeExtractor(
+		func(s any) ([]addressable.Validator, bool) {
+			return EmbeddedValidatorExtractor(s, param)
+		},
+		OptionEmbeddedValidatorStructHandler,
+	)
+}
 
-		})(field)
+func OptionEmbeddedValidatorStructHandler(field schema.Schema, t addressable.Validator) error {
 
-	})(n)
+	return schema.NodeOf(func(n Bind) error {
+
+		n.AddValidators(t.Validators())
+		return nil
+
+	})(field)
 
 }

@@ -28,12 +28,12 @@ func NewDocumentScan() *File {
 	return &File{}
 }
 
-func (this *File) EmbeddedConversion() []addressable.Conversion {
+func (this *File) EmbeddedConversion(any) []addressable.Conversion {
 
 	return []addressable.Conversion{}
 }
 
-func (this *File) EmbeddedValidator() []addressable.Validator {
+func (this *File) EmbeddedValidator(any) []addressable.Validator {
 
 	return []addressable.Validator{
 		addressable.NewValidator(
@@ -89,8 +89,8 @@ func TestAllVsNativeJson(t *testing.T) {
 				return result
 			}(),
 			expected: func() any {
-				result := TestStructRegistered{}
-				err := json.Unmarshal(testBasic, &result)
+				result := &TestStructRegistered{}
+				err := json.Unmarshal(testBasic, result)
 				assert.NoError(t, err)
 				return result
 			}(),
@@ -128,8 +128,8 @@ func TestAllVsNativeJson(t *testing.T) {
 				return result
 			}(),
 			expected: func() any {
-				result := TestStructRegistered{}
-				err := json.Unmarshal(testBasic, &result)
+				result := &TestStructMain{}
+				err := json.Unmarshal(testBasic, result)
 				assert.NoError(t, err)
 				return result
 			}(),

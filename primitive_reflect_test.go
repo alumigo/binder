@@ -19,7 +19,7 @@ type TestPrimitiveInStructChildren struct {
 	Primitive TestNamedString
 }
 
-func (this *TestPrimitiveInStructChildren) EmbeddedConversion() []addressable.Conversion {
+func (this *TestPrimitiveInStructChildren) EmbeddedConversion(any) []addressable.Conversion {
 
 	return []addressable.Conversion{
 		addressable.NewConversion[TestNamedString](&this.Primitive,

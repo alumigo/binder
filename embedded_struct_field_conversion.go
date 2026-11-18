@@ -8,46 +8,57 @@ import (
 // EmbeddedStructFieldConversion
 // defines an interface for types providing embedded conversions to work with addressable.Conversion.
 type EmbeddedStructFieldConversion interface {
-	EmbeddedConversion() []addressable.Conversion
+	EmbeddedConversion(any) []addressable.Conversion
 }
 
-func EmbeddedConversionExtractor(a any) ([]addressable.Conversion, bool) {
+func EmbeddedConversionExtractor(source any, embeddedParam any) ([]addressable.Conversion, bool) {
 
-	v, ok := a.(EmbeddedStructFieldConversion)
+	v, ok := source.(EmbeddedStructFieldConversion)
 	if ok {
-		return v.EmbeddedConversion(), true
+		return v.EmbeddedConversion(embeddedParam), true
 	}
 
 	return nil, false
 }
 
-func OptionEmbeddedConversion(n schema.Schema) error {
+func OptionEmbeddedConversion(s schema.Schema) error {
 
-	return schema.EmbeddedTypeExtractor(EmbeddedConversionExtractor, func(field schema.Schema, conversion addressable.Conversion) error {
+	return OptionEmbeddedConversionParam(nil)(s)
+}
 
-		return schema.NodeOf(func(n Bind) error {
+func OptionEmbeddedConversionParam(param any) schema.Traverser {
 
-			n.AddConversions(conversion.Conversions())
+	return schema.EmbeddedTypeExtractor(
+		func(a any) ([]addressable.Conversion, bool) {
 
-			return nil
-
-		})(field)
-
-	})(n)
-
+			return EmbeddedConversionExtractor(a, param)
+		},
+		OptionEmbeddedConversionStructHandler,
+	)
 }
 
 func OptionEmbeddedConversionStructField(n schema.Schema) error {
 
-	return schema.EmbeddedStructFieldTypeExtractor(EmbeddedConversionExtractor, func(field schema.Schema, t addressable.Conversion) error {
+	return OptionEmbeddedConversionStructFieldParam(nil)(n)
+}
 
-		return schema.NodeOf(func(n Bind) error {
+func OptionEmbeddedConversionStructFieldParam(param any) schema.Traverser {
 
-			n.AddConversions(t.Conversions())
-			return nil
+	return schema.EmbeddedStructFieldTypeExtractor(
+		func(a any) ([]addressable.Conversion, bool) {
 
-		})(field)
+			return EmbeddedConversionExtractor(a, param)
+		},
+		OptionEmbeddedConversionStructHandler,
+	)
+}
 
-	})(n)
+func OptionEmbeddedConversionStructHandler(field schema.Schema, t addressable.Conversion) error {
 
+	return schema.NodeOf(func(n Bind) error {
+
+		n.AddConversions(t.Conversions())
+		return nil
+
+	})(field)
 }

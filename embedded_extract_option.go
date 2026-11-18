@@ -5,15 +5,17 @@ import (
 	"github.com/alumigo/schema"
 )
 
+// EmbeddedOption
+// implement to embedded options for extraction and application to a schema.
 type EmbeddedOption interface {
-	EmbeddedOption() []addressable.Option
+	EmbeddedOption(any) []addressable.Option
 }
 
-func EmbeddedOptionExtractor(a any) ([]addressable.Option, bool) {
+func EmbeddedOptionExtractor(s any, embeddedParam any) ([]addressable.Option, bool) {
 
-	v, ok := a.(EmbeddedOption)
+	v, ok := s.(EmbeddedOption)
 	if ok {
-		return v.EmbeddedOption(), true
+		return v.EmbeddedOption(embeddedParam), true
 	}
 
 	return nil, false
@@ -21,10 +23,28 @@ func EmbeddedOptionExtractor(a any) ([]addressable.Option, bool) {
 
 func OptionEmbedded(node schema.Schema) error {
 
-	return schema.EmbeddedOptionType(EmbeddedOptionExtractor)(node)
+	return OptionEmbeddedParam(nil)(node)
 }
 
 func OptionEmbeddedStructField(node schema.Schema) error {
 
-	return schema.EmbeddedOptionStructField(EmbeddedOptionExtractor)(node)
+	return OptionEmbeddedStructFieldParam(nil)(node)
+}
+
+func OptionEmbeddedParam(param any) schema.Traverser {
+
+	return schema.EmbeddedOptionType(
+		func(a any) ([]addressable.Option, bool) {
+			return EmbeddedOptionExtractor(a, nil)
+		},
+	)
+}
+
+func OptionEmbeddedStructFieldParam(param any) schema.Traverser {
+
+	return schema.EmbeddedOptionStructField(
+		func(a any) ([]addressable.Option, bool) {
+			return EmbeddedOptionExtractor(a, nil)
+		},
+	)
 }

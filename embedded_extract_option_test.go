@@ -17,7 +17,7 @@ type TestOptionStructFieldStruct struct {
 	Slice []string `json:"slice"`
 }
 
-func (this *TestOptionStructFieldStruct) EmbeddedOption() []addressable.Option {
+func (this *TestOptionStructFieldStruct) EmbeddedOption(any) []addressable.Option {
 
 	return []addressable.Option{
 		addressable.NewOption(&this.Slice, OptionConversion(
