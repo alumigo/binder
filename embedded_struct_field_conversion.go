@@ -3,7 +3,6 @@ package binder
 import (
 	"github.com/alumigo/binder/addressable"
 	"github.com/alumigo/schema"
-	"github.com/alumigo/schema/option"
 )
 
 // EmbeddedStructFieldConversion
@@ -26,7 +25,7 @@ func OptionEmbeddedConversion(n schema.Schema) error {
 
 	return schema.EmbeddedTypeExtractor(EmbeddedConversionExtractor, func(field schema.Schema, conversion addressable.Conversion) error {
 
-		return option.NodeOf(func(n Bind) error {
+		return schema.NodeOf(func(n Bind) error {
 
 			n.AddConversions(conversion.Conversions())
 
@@ -42,7 +41,7 @@ func OptionEmbeddedConversionStructField(n schema.Schema) error {
 
 	return schema.EmbeddedStructFieldTypeExtractor(EmbeddedConversionExtractor, func(field schema.Schema, t addressable.Conversion) error {
 
-		return option.NodeOf(func(n Bind) error {
+		return schema.NodeOf(func(n Bind) error {
 
 			n.AddConversions(t.Conversions())
 			return nil

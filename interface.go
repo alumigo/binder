@@ -37,7 +37,7 @@ func NewInterface[T any](n schema.Schema) (Bind, bool, error) {
 
 func (this *Interface[T]) Option(options ...schema.Traverser) error {
 
-	return schema.Observers(options).Observe(this)
+	return schema.Traversers(options).Traverse(this)
 }
 
 func (this *Interface[T]) OptionRecursive(options ...schema.Traverser) error {

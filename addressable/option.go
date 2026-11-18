@@ -27,5 +27,5 @@ func NewOption[T any](field *T, options ...schema.Traverser) *OptionStd[T] {
 
 func (this *OptionStd[T]) Apply(n schema.Schema) error {
 
-	return schema.Observers(this.options).Observe(n)
+	return schema.Traversers(this.options).Traverse(n)
 }

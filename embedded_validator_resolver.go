@@ -3,7 +3,6 @@ package binder
 import (
 	"github.com/alumigo/binder/addressable"
 	"github.com/alumigo/schema"
-	"github.com/alumigo/schema/option"
 )
 
 type EmbeddedValidator interface {
@@ -24,7 +23,7 @@ func OptionEmbeddedValidator(n schema.Schema) error {
 
 	return schema.EmbeddedTypeExtractor(EmbeddedValidatorExtractor, func(field schema.Schema, t addressable.Validator) error {
 
-		return option.NodeOf(func(n Bind) error {
+		return schema.NodeOf(func(n Bind) error {
 
 			n.AddValidators(t.Validators())
 			return nil
@@ -39,7 +38,7 @@ func OptionEmbeddedValidatorStructField(n schema.Schema) error {
 
 	return schema.EmbeddedStructFieldTypeExtractor(EmbeddedValidatorExtractor, func(field schema.Schema, t addressable.Validator) error {
 
-		return option.NodeOf(func(n Bind) error {
+		return schema.NodeOf(func(n Bind) error {
 
 			vs := t.Validators()
 			n.AddValidators(vs)
