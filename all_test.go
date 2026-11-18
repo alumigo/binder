@@ -7,10 +7,42 @@ import (
 
 	"github.com/alumigo/container"
 	"github.com/alumigo/conversion"
+	"github.com/alumigo/errors"
 	"github.com/alumigo/schema"
 	"github.com/alumigo/sonic/data"
 	"github.com/stretchr/testify/assert"
 )
+
+import (
+	"mime/multipart"
+
+	"github.com/alumigo/binder/addressable"
+	"github.com/alumigo/validator"
+)
+
+type File struct {
+	File *multipart.FileHeader `body:"file"`
+}
+
+func NewDocumentScan() *File {
+	return &File{}
+}
+
+func (this *File) EmbeddedConversion() []addressable.Conversion {
+
+	return []addressable.Conversion{}
+}
+
+func (this *File) EmbeddedValidator() []addressable.Validator {
+
+	return []addressable.Validator{
+		addressable.NewValidator(
+			&this.File,
+			validator.NewNotNil[multipart.FileHeader](),
+		),
+	}
+
+}
 
 func TestAllVsNativeJson(t *testing.T) {
 
@@ -23,6 +55,7 @@ func TestAllVsNativeJson(t *testing.T) {
 		instance func() any
 		source   container.GetAny
 		isSet    bool
+		expected any
 	}{
 		{
 			name:  "all registered",
@@ -52,6 +85,12 @@ func TestAllVsNativeJson(t *testing.T) {
 			}(),
 			source: func() container.GetAny {
 				result, err := data.NewJson(testBasic)
+				assert.NoError(t, err)
+				return result
+			}(),
+			expected: func() any {
+				result := TestStructRegistered{}
+				err := json.Unmarshal(testBasic, &result)
 				assert.NoError(t, err)
 				return result
 			}(),
@@ -88,6 +127,48 @@ func TestAllVsNativeJson(t *testing.T) {
 				assert.NoError(t, err)
 				return result
 			}(),
+			expected: func() any {
+				result := TestStructRegistered{}
+				err := json.Unmarshal(testBasic, &result)
+				assert.NoError(t, err)
+				return result
+			}(),
+		},
+		{
+			name:  "file header",
+			isSet: false,
+			instance: func() any {
+				return &File{}
+			},
+			bind: func() Bind {
+
+				Node, ok := schema.NewStruct(reflect.TypeOf(File{}))
+				assert.Equal(t, ok, true)
+
+				str, ok, err := AutoFromSchema(Node, OptionRecursive(Options(
+					OptionTagKey([]string{"body"}),
+					OptionEmbeddedStructField,
+					OptionEmbeddedValidator,
+					OptionEmbeddedValidatorStructField,
+					OptionEmbeddedConversion,
+					OptionEmbeddedConversionStructField,
+					OptionConversion(conversion.Json()...),
+				)))
+				assert.NoError(t, err)
+				assert.Equal(t, ok, true)
+
+				return str
+
+			}(),
+			source: func() container.GetAny {
+				return container.NewMap(map[string]any{})
+			}(),
+			expected: func() any {
+				return &File{}
+			}(),
+			error: errors.Map{
+				"file": validator.NewNotNil[multipart.FileHeader]().Validate(nil),
+			},
 		},
 	}
 
@@ -98,8 +179,7 @@ func TestAllVsNativeJson(t *testing.T) {
 			t.Parallel()
 
 			target := testCase.instance()
-			N := testCase.bind
-			ok, err := N.SetAny(target, testCase.source)
+			ok, err := testCase.bind.SetAny(target, testCase.source)
 
 			if testCase.error != nil {
 
@@ -111,10 +191,10 @@ func TestAllVsNativeJson(t *testing.T) {
 				assert.Equal(t, testCase.isSet, ok)
 				assert.NoError(t, err)
 
-				instanceJson := testCase.instance()
-				err = json.Unmarshal(testBasic, instanceJson)
-				assert.NoError(t, err)
-				assert.Equal(t, target, instanceJson)
+				//instanceJson := testCase.instance()
+				//err = json.Unmarshal(testBasic, instanceJson)
+				//assert.NoError(t, err)
+				assert.Equal(t, target, testCase.expected)
 			}
 
 		})

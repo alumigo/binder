@@ -190,6 +190,15 @@ func (this *StructReflect) setIterator(target reflect.Value, sourceKeyValue cont
 				errs[tag] = err
 				continue
 			}
+
+		} else {
+			// when value not set, assigment is skipped
+			// call filed validator in case field has validator
+			err = field.ValidateReflect(target)
+			if err != nil {
+				errs[tag] = err
+				continue
+			}
 		}
 
 		oks = oks || ok

@@ -65,14 +65,14 @@ func (this *Pointer[T]) extractNonNil(target **T) *T {
 func (this *Pointer[T]) setConversion(target **T, value container.GetAny) (bool, error) {
 
 	result, ok, err := this.Conversion.Convert(value.GetAny())
-	if err != nil {
-		return false, err
+	if !ok || err != nil {
+		return ok, err
 	}
-	if !ok {
-
-		// fall back to iterator
-		return this.setElement(target, value)
-	}
+	//if !ok {
+	//
+	//	// fall back to iterator
+	//	return this.setElement(target, value)
+	//}
 
 	*target = result
 
@@ -95,20 +95,19 @@ func (this *Pointer[T]) setElement(target **T, value container.GetAny) (bool, er
 
 func (this *Pointer[T]) Set(target **T, value container.GetAny) (ok bool, err error) {
 
-	if value.GetAny() == nil {
-		return false, nil
-	}
+	if value.GetAny() != nil {
 
-	ok, err = this.setElement(target, value)
-	if err != nil {
-		return ok, err
-	}
-
-	if !ok && len(this.Conversion) > 0 {
-
-		ok, err = this.setConversion(target, value)
+		ok, err = this.setElement(target, value)
 		if err != nil {
 			return ok, err
+		}
+
+		if !ok && len(this.Conversion) > 0 {
+
+			ok, err = this.setConversion(target, value)
+			if err != nil {
+				return ok, err
+			}
 		}
 	}
 

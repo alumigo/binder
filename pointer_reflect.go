@@ -74,12 +74,12 @@ func (this *PointerReflect) extractNonNil(target reflect.Value) reflect.Value {
 func (this *PointerReflect) setConverted(target reflect.Value, value container.GetAny) (bool, error) {
 
 	result, ok, err := this.conversions.ConvertAny(value.GetAny())
-	if err != nil {
-		return false, err
+	if !ok || err != nil {
+		return ok, err
 	}
-	if !ok {
-		return this.setItem(target, value)
-	}
+	//if !ok {
+	//	return this.setItem(target, value)
+	//}
 
 	target.Elem().Set(reflect.ValueOf(result))
 
@@ -110,23 +110,23 @@ func (this *PointerReflect) setItem(targetRv reflect.Value, value container.GetA
 
 func (this *PointerReflect) SetAny(target any, value container.GetAny) (ok bool, err error) {
 
-	if value.GetAny() == nil {
-		return false, nil
-	}
-
 	targetRV := reflect.ValueOf(target)
 
-	ok, err = this.setItem(targetRV, value)
-	if err != nil {
-		return
-	}
+	if value.GetAny() != nil {
 
-	if !ok && len(this.conversions) > 0 {
-
-		ok, err = this.setConverted(targetRV, value)
+		ok, err = this.setItem(targetRV, value)
 		if err != nil {
 			return
 		}
+
+		if !ok && len(this.conversions) > 0 {
+
+			ok, err = this.setConverted(targetRV, value)
+			if err != nil {
+				return
+			}
+		}
+
 	}
 
 	err = this.Validator.ValidateAny(targetRV.Elem().Interface())
