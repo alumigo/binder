@@ -60,7 +60,6 @@ func TestValidatorStructField(t *testing.T) {
 		})
 		assert.NoError(t, err)
 
-		//err = bind.Option(OptionEmbeddedValidatorStructField)
 		err = OptionEmbeddedValidatorStructField(bind)
 		assert.NoError(t, err)
 	}
