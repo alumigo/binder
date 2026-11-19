@@ -49,10 +49,10 @@ func TestPointer(t *testing.T) {
 
 				_ = binder.Traverse(func(node schema.Schema) error {
 					b := node.(Bind)
-					b.AddConversions([]conversion.ConversionAny{
+					b.AddConversions(
 						conversion.NewPointerDereference[any, time.Time](conversion.NewJsonUnmarshaler[*time.Time](function.New[time.Time], json.Marshal)),
 						conversion.NewJsonUnmarshaler[*time.Time](function.New[time.Time], json.Marshal),
-					})
+					)
 					return nil
 				})
 			},
@@ -76,10 +76,10 @@ func TestPointer(t *testing.T) {
 
 				_ = binder.Traverse(func(node schema.Schema) error {
 					b := node.(Bind)
-					b.AddConversions([]conversion.ConversionAny{
+					b.AddConversions(
 						conversion.NewPointerDereference[any, time.Time](conversion.NewJsonUnmarshaler[*time.Time](function.New[time.Time], json.Marshal)),
 						conversion.NewJsonUnmarshaler[*time.Time](function.New[time.Time], json.Marshal),
-					})
+					)
 					return nil
 				})
 			},
@@ -100,16 +100,16 @@ func TestPointer(t *testing.T) {
 
 				_ = binder.Traverse(func(node schema.Schema) error {
 					b := node.(Bind)
-					b.AddConversions([]conversion.ConversionAny{
+					b.AddConversions(
 						conversion.NewPointerDereference[any, time.Time](conversion.NewJsonUnmarshaler[*time.Time](function.New[time.Time], json.Marshal)),
 						conversion.NewJsonUnmarshaler[*time.Time](function.New[time.Time], json.Marshal),
-					})
+					)
 					return nil
 				})
 
-				binder.AddValidators([]validator.ValidatorAny{
+				binder.AddValidators(
 					validator.NewNotNil[time.Time](),
-				})
+				)
 			},
 			source: func() container.GetAny {
 
@@ -131,16 +131,16 @@ func TestPointer(t *testing.T) {
 
 				_ = binder.Traverse(func(node schema.Schema) error {
 					b := node.(Bind)
-					b.AddConversions([]conversion.ConversionAny{
+					b.AddConversions(
 						conversion.NewPointerDereference[any, time.Time](conversion.NewJsonUnmarshaler[*time.Time](function.New[time.Time], json.Marshal)),
 						conversion.NewJsonUnmarshaler[*time.Time](function.New[time.Time], json.Marshal),
-					})
+					)
 					return nil
 				})
 
-				binder.AddValidators([]validator.ValidatorAny{
+				binder.AddValidators(
 					validator.NewNotNil[time.Time](),
-				})
+				)
 			},
 			error: errors.New("Time.UnmarshalJSON: input is not a JSON string"),
 			source: func() container.GetAny {
@@ -165,11 +165,11 @@ func TestPointer(t *testing.T) {
 
 				_ = binder.Traverse(func(node schema.Schema) error {
 					b := node.(Bind)
-					b.AddConversions([]conversion.ConversionAny{
+					b.AddConversions(
 						conversion.NewPointerDereference[any, time.Time](conversion.NewJsonUnmarshaler[*time.Time](function.New[time.Time], json.Marshal)),
 						conversion.NewJsonUnmarshaler[*time.Time](function.New[time.Time], json.Marshal),
-					})
-					b.AddConversions([]conversion.ConversionAny{
+					)
+					b.AddConversions(
 						conversion.NewCallback[any, *encoding.TextUnmarshaler](
 							func(value any) bool {
 
@@ -194,7 +194,7 @@ func TestPointer(t *testing.T) {
 								return &iface, true, nil
 							},
 						),
-					})
+					)
 					return nil
 				})
 			},

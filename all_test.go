@@ -75,7 +75,7 @@ func TestAllVsNativeJson(t *testing.T) {
 				err = str.Traverse(func(node schema.Schema) error {
 					bind, ok := node.(Bind)
 					if ok {
-						bind.AddConversions(conversion.Json())
+						bind.AddConversions(conversion.Json()...)
 					}
 					return nil
 				})
@@ -113,7 +113,7 @@ func TestAllVsNativeJson(t *testing.T) {
 				err = str.Traverse(func(n schema.Schema) error {
 					bind, ok := n.(Bind)
 					if ok {
-						bind.AddConversions(conversion.Json())
+						bind.AddConversions(conversion.Json()...)
 					}
 					return nil
 				})

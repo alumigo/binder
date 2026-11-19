@@ -40,8 +40,8 @@ type Field interface {
 type Option = schema.Traverser
 
 type ComposeBind interface {
-	AddValidators([]validator.ValidatorAny)
-	AddConversions([]conversion.ConversionAny)
+	AddValidators(...validator.ValidatorAny)
+	AddConversions(...conversion.ConversionAny)
 
 	ValidateAny(any) error
 	SetAny(any, container.GetAny) (bool, error)

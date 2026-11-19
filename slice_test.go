@@ -54,10 +54,10 @@ func TestSlice(t *testing.T) {
 
 				_ = binder.Traverse(func(node schema.Schema) error {
 					b := node.(Bind)
-					b.AddConversions([]conversion.ConversionAny{
+					b.AddConversions(
 						conversion.NewPointerDereference[any, time.Time](conversion.NewJsonUnmarshaler[*time.Time](function.New[time.Time], json.Marshal)),
 						conversion.NewJsonUnmarshaler[*time.Time](function.New[time.Time], json.Marshal),
-					})
+					)
 					return nil
 				})
 			},
@@ -83,10 +83,10 @@ func TestSlice(t *testing.T) {
 
 				_ = binder.Traverse(func(node schema.Schema) error {
 					b := node.(Bind)
-					b.AddConversions([]conversion.ConversionAny{
+					b.AddConversions(
 						conversion.NewPointerDereference[any, time.Time](conversion.NewJsonUnmarshaler[*time.Time](function.New[time.Time], json.Marshal)),
 						conversion.NewJsonUnmarshaler[*time.Time](function.New[time.Time], json.Marshal),
-					})
+					)
 					return nil
 				})
 			},
@@ -119,16 +119,16 @@ func TestSlice(t *testing.T) {
 
 				_ = binder.Traverse(func(node schema.Schema) error {
 					b := node.(Bind)
-					b.AddConversions([]conversion.ConversionAny{
+					b.AddConversions(
 						conversion.NewPointerDereference[any, time.Time](conversion.NewJsonUnmarshaler[*time.Time](function.New[time.Time], json.Marshal)),
 						conversion.NewJsonUnmarshaler[*time.Time](function.New[time.Time], json.Marshal),
-					})
+					)
 					return nil
 				})
 
-				binder.AddValidators([]validator.ValidatorAny{
+				binder.AddValidators(
 					validator.NewSliceLength[TestSliceType](validator.NewMinimum[int](1, true)),
-				})
+				)
 
 				assert.Equal(t, 1, len(binder.Validator))
 			},
@@ -156,16 +156,16 @@ func TestSlice(t *testing.T) {
 
 				_ = binder.Traverse(func(node schema.Schema) error {
 					b := node.(Bind)
-					b.AddConversions([]conversion.ConversionAny{
+					b.AddConversions(
 						conversion.NewPointerDereference[any, time.Time](conversion.NewJsonUnmarshaler[*time.Time](function.New[time.Time], json.Marshal)),
 						conversion.NewJsonUnmarshaler[*time.Time](function.New[time.Time], json.Marshal),
-					})
+					)
 					return nil
 				})
 
-				binder.AddValidators([]validator.ValidatorAny{
+				binder.AddValidators(
 					validator.NewSliceLength[[]encoding.TextUnmarshaler](validator.NewMinimum[int](2, false)),
-				})
+				)
 
 				assert.Equal(t, 1, len(binder.Validator))
 
@@ -207,11 +207,11 @@ func TestSlice(t *testing.T) {
 
 				_ = binder.Traverse(func(node schema.Schema) error {
 					b := node.(Bind)
-					b.AddConversions([]conversion.ConversionAny{
+					b.AddConversions(
 						conversion.NewPointerDereference[any, time.Time](conversion.NewJsonUnmarshaler[*time.Time](function.New[time.Time], json.Marshal)),
 						conversion.NewJsonUnmarshaler[*time.Time](function.New[time.Time], json.Marshal),
-					})
-					b.AddConversions([]conversion.ConversionAny{
+					)
+					b.AddConversions(
 						conversion.NewCallback[any, []encoding.TextUnmarshaler](
 							func(value any) bool {
 
@@ -237,7 +237,7 @@ func TestSlice(t *testing.T) {
 								return times, true, nil
 							},
 						),
-					})
+					)
 					return nil
 				})
 			},

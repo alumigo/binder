@@ -41,9 +41,9 @@ func (this *Any) ValidateAny(target any) error {
 	return this.Validator.ValidateAny(target)
 }
 
-func (this *Any) AddConversions(conversions []conversion.ConversionAny) {
+func (this *Any) AddConversions(conversions ...conversion.ConversionAny) {
 
-	this.conversions.AddAny(conversions)
+	this.conversions.AddAny(conversions...)
 	this.conversions = slices.Clip(conversion.FilterResultFromValue(this.conversions, this.Any.Create(), func(conversionAny conversion.ConversionAny, a any) bool {
 		_, ok := conversionAny.(conversion.Conversion[any, any])
 		return ok

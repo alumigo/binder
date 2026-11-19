@@ -9,7 +9,7 @@ func OptionConversion(Conversions ...conversion.ConversionAny) schema.Traverser 
 
 	return schema.NodeOf(func(bind Bind) error {
 
-		bind.AddConversions(Conversions)
+		bind.AddConversions(Conversions...)
 
 		return nil
 	})

@@ -39,9 +39,9 @@ func NewSliceReflect(n schema.Schema) (Bind, bool, error) {
 
 }
 
-func (this *SliceReflect) AddConversions(conversions []conversion.ConversionAny) {
+func (this *SliceReflect) AddConversions(conversions ...conversion.ConversionAny) {
 
-	this.conversion.AddAny(conversions)
+	this.conversion.AddAny(conversions...)
 	this.conversion = slices.Clip(conversion.FilterResultFromValue(this.conversion, this.Create(), nil))
 }
 

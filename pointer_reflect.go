@@ -54,9 +54,9 @@ func (this *PointerReflect) Traverse(fn schema.Traverser) error {
 
 }
 
-func (this *PointerReflect) AddConversions(conversions []conversion.ConversionAny) {
+func (this *PointerReflect) AddConversions(conversions ...conversion.ConversionAny) {
 
-	this.conversions.AddAny(conversions)
+	this.conversions.AddAny(conversions...)
 	this.conversions = slices.Clip(conversion.FilterResultFromValue(this.conversions, this.Create(), nil))
 }
 

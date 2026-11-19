@@ -58,12 +58,12 @@ func TestAny(t *testing.T) {
 
 				_ = binder.Traverse(func(node schema.Schema) error {
 					b := node.(Bind)
-					b.AddConversions([]conversion.ConversionAny{
+					b.AddConversions(
 						conversion.NewPointerDereference[any, time.Time](
 							conversion.NewJsonUnmarshaler[*time.Time](function.New[time.Time], json.Marshal),
 						),
 						conversion.NewJsonUnmarshaler[*time.Time](function.New[time.Time], json.Marshal),
-					})
+					)
 					return nil
 				})
 			},
@@ -97,16 +97,16 @@ func TestAny(t *testing.T) {
 
 				_ = binder.Traverse(func(node schema.Schema) error {
 					b := node.(Bind)
-					b.AddConversions([]conversion.ConversionAny{
+					b.AddConversions(
 						conversion.NewPointerDereference[any, time.Time](conversion.NewJsonUnmarshaler[*time.Time](function.New[time.Time], json.Marshal)),
 						conversion.NewJsonUnmarshaler[*time.Time](function.New[time.Time], json.Marshal),
-					})
+					)
 					return nil
 				})
 
-				binder.AddValidators([]validator.ValidatorAny{
+				binder.AddValidators(
 					validator.NewSliceLength[[]any](validator.NewMinimum[int](1, false)),
-				})
+				)
 
 				assert.Equal(t, 1, len(binder.Validator))
 			},
@@ -134,16 +134,16 @@ func TestAny(t *testing.T) {
 
 				_ = binder.Traverse(func(node schema.Schema) error {
 					b := node.(Bind)
-					b.AddConversions([]conversion.ConversionAny{
+					b.AddConversions(
 						conversion.NewPointerDereference[any, time.Time](conversion.NewJsonUnmarshaler[*time.Time](function.New[time.Time], json.Marshal)),
 						conversion.NewJsonUnmarshaler[*time.Time](function.New[time.Time], json.Marshal),
-					})
+					)
 					return nil
 				})
 
-				binder.AddValidators([]validator.ValidatorAny{
+				binder.AddValidators(
 					validator.NewSliceLength[[]any](validator.NewMinimum[int](4, false)),
-				})
+				)
 
 				assert.Equal(t, 1, len(binder.Validator))
 
@@ -184,15 +184,15 @@ func TestAny(t *testing.T) {
 
 				_ = binder.Traverse(func(node schema.Schema) error {
 					b := node.(Bind)
-					b.AddConversions([]conversion.ConversionAny{
+					b.AddConversions(
 						conversion.NewPointerDereference[any, time.Time](conversion.NewJsonUnmarshaler[*time.Time](function.New[time.Time], json.Marshal)),
 						conversion.NewJsonUnmarshaler[*time.Time](function.New[time.Time], json.Marshal),
-					})
-					b.AddConversions([]conversion.ConversionAny{
+					)
+					b.AddConversions(
 						conversion.NewWrapAnyResult[any, []string](
 							conversion.NewWrapAnySource[string, []string](conversion.NewSliceFromString[[]string](",")),
 						),
-					})
+					)
 					return nil
 				})
 			},

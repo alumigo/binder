@@ -33,9 +33,9 @@ func NewInterfaceReflect(n schema.Schema) (Bind, bool, error) {
 	return result, true, nil
 }
 
-func (this *InterfaceReflect) AddConversions(conversions []conversion.ConversionAny) {
+func (this *InterfaceReflect) AddConversions(conversions ...conversion.ConversionAny) {
 
-	this.conversions.AddAny(conversions)
+	this.conversions.AddAny(conversions...)
 	this.conversions = slices.Clip(arrutil.Filter(this.conversions, func(v conversion.ConversionAny) bool {
 
 		Type := reflect.TypeOf(v.ZeroTargetAny())

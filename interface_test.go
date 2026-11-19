@@ -77,10 +77,10 @@ func TestInterface(t *testing.T) {
 
 				_ = binder.OptionRecursive(func(node schema.Schema) error {
 					b := node.(Bind)
-					b.AddConversions([]conversion.ConversionAny{
+					b.AddConversions(
 						conversion.NewPointerDereference[any, time.Time](conversion.NewJsonUnmarshaler[*time.Time](function.New[time.Time], json.Marshal)),
 						conversion.NewJsonUnmarshaler[*time.Time](function.New[time.Time], json.Marshal),
-					})
+					)
 					return nil
 				})
 			},
@@ -107,10 +107,10 @@ func TestInterface(t *testing.T) {
 
 				_ = binder.OptionRecursive(func(node schema.Schema) error {
 					b := node.(Bind)
-					b.AddConversions([]conversion.ConversionAny{
+					b.AddConversions(
 						conversion.NewPointerDereference[any, time.Time](conversion.NewJsonUnmarshaler[*time.Time](function.New[time.Time], json.Marshal)),
 						conversion.NewJsonUnmarshaler[*time.Time](function.New[time.Time], json.Marshal),
-					})
+					)
 					return nil
 				})
 			},
@@ -140,10 +140,10 @@ func TestInterface(t *testing.T) {
 
 				_ = binder.OptionRecursive(func(node schema.Schema) error {
 					b := node.(Bind)
-					b.AddConversions([]conversion.ConversionAny{
+					b.AddConversions(
 						conversion.NewPointerDereference[any, time.Time](conversion.NewJsonUnmarshaler[*time.Time](function.New[time.Time], json.Marshal)),
 						conversion.NewJsonUnmarshaler[*time.Time](function.New[time.Time], json.Marshal),
-					})
+					)
 					return nil
 				})
 			},
@@ -180,16 +180,16 @@ func TestInterface(t *testing.T) {
 
 				_ = binder.OptionRecursive(func(node schema.Schema) error {
 					b := node.(Bind)
-					b.AddConversions([]conversion.ConversionAny{
+					b.AddConversions(
 						conversion.NewPointerDereference[any, time.Time](conversion.NewJsonUnmarshaler[*time.Time](function.New[time.Time], json.Marshal)),
 						conversion.NewJsonUnmarshaler[*time.Time](function.New[time.Time], json.Marshal),
-					})
+					)
 					return nil
 				})
 
-				binder.AddValidators([]validator.ValidatorAny{
+				binder.AddValidators(
 					validator.NewNotNil[time.Time](),
-				})
+				)
 			},
 			source: func() container.GetAny {
 
@@ -214,20 +214,20 @@ func TestInterface(t *testing.T) {
 
 				_ = binder.OptionRecursive(func(node schema.Schema) error {
 					b := node.(Bind)
-					b.AddConversions([]conversion.ConversionAny{
+					b.AddConversions(
 						conversion.NewPointerDereference[any, time.Time](conversion.NewJsonUnmarshaler[*time.Time](function.New[time.Time], json.Marshal)),
 						conversion.NewJsonUnmarshaler[*time.Time](function.New[time.Time], json.Marshal),
-					})
+					)
 					return nil
 				})
 
-				binder.AddValidators([]validator.ValidatorAny{
+				binder.AddValidators(
 
 					validator.NewCallback[encoding.TextUnmarshaler](func(t encoding.TextUnmarshaler) error {
 
 						return errors.New("intentional error")
 					}),
-				})
+				)
 			},
 			error: errors2.Errors{
 				errors.New("intentional error"),
@@ -255,11 +255,11 @@ func TestInterface(t *testing.T) {
 
 				_ = binder.OptionRecursive(func(node schema.Schema) error {
 					b := node.(Bind)
-					b.AddConversions([]conversion.ConversionAny{
+					b.AddConversions(
 						conversion.NewPointerDereference[any, time.Time](conversion.NewJsonUnmarshaler[*time.Time](function.New[time.Time], json.Marshal)),
 						conversion.NewJsonUnmarshaler[*time.Time](function.New[time.Time], json.Marshal),
-					})
-					b.AddConversions([]conversion.ConversionAny{
+					)
+					b.AddConversions(
 						conversion.NewCallback[any, encoding.TextUnmarshaler](
 							func(value any) bool {
 
@@ -281,7 +281,7 @@ func TestInterface(t *testing.T) {
 								return &times, true, nil
 							},
 						),
-					})
+					)
 					return nil
 				})
 			},

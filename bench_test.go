@@ -42,7 +42,7 @@ func BindFactoryBenchmark() Bind {
 		_ = str.Traverse(func(n schema.Schema) error {
 			bind, ok := n.(Bind)
 			if ok {
-				bind.AddConversions(conversion.Json())
+				bind.AddConversions(conversion.Json()...)
 			}
 			return nil
 		})

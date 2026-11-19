@@ -181,9 +181,9 @@ func TestPrimitive(t *testing.T) {
 						OptionConversion(conversion.Json()...),
 					),
 				)
-				binder.AddValidators([]validator.ValidatorAny{
+				binder.AddValidators(
 					validator.NewStringsLength(validator.NewMinimum[int](5, true)),
-				})
+				)
 
 				return binder
 			},
@@ -212,9 +212,9 @@ func TestPrimitive(t *testing.T) {
 						OptionConversion(conversion.Json()...),
 					),
 				)
-				binder.AddValidators([]validator.ValidatorAny{
+				binder.AddValidators(
 					validator.NewStringsLength(validator.NewMinimum[int](5, false)),
-				})
+				)
 
 				return binder
 			},
@@ -264,9 +264,9 @@ func TestPrimitive(t *testing.T) {
 				)
 				assert.NoError(t, err)
 
-				binder.AddConversions([]conversion.ConversionAny{
+				binder.AddConversions(
 					conversion.NewStringFromFloatAll(),
-				})
+				)
 
 				return binder
 			},

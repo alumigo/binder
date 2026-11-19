@@ -9,7 +9,7 @@ func OptionValidator(validators ...validator.ValidatorAny) schema.Traverser {
 
 	return schema.NodeOf(func(bind Bind) error {
 
-		bind.AddValidators(validators)
+		bind.AddValidators(validators...)
 
 		return nil
 	})

@@ -57,7 +57,7 @@ func OptionEmbeddedConversionStructHandler(field schema.Schema, t addressable.Co
 
 	return schema.NodeOf(func(n Bind) error {
 
-		n.AddConversions(t.Conversions())
+		n.AddConversions(t.Conversions()...)
 		return nil
 
 	})(field)

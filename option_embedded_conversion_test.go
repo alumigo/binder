@@ -63,7 +63,7 @@ func TestConversion(t *testing.T) {
 
 			b, ok := bind.(Bind)
 			if ok {
-				b.AddConversions(conversion.Json())
+				b.AddConversions(conversion.Json()...)
 			}
 			return nil
 		})

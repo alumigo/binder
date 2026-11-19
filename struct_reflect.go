@@ -135,9 +135,9 @@ func (this *StructReflect) FieldBinder(index int) Field {
 	return this.fields[index]
 }
 
-func (this *StructReflect) AddConversions(conversions []conversion.ConversionAny) {
+func (this *StructReflect) AddConversions(conversions ...conversion.ConversionAny) {
 
-	this.conversions.AddAny(conversions)
+	this.conversions.AddAny(conversions...)
 	this.conversions = slices.Clip(conversion.FilterResultFromValue(this.conversions, this.Create(), nil))
 }
 

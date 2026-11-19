@@ -53,7 +53,7 @@ func OptionEmbeddedValidatorStructHandler(field schema.Schema, t addressable.Val
 
 	return schema.NodeOf(func(n Bind) error {
 
-		n.AddValidators(t.Validators())
+		n.AddValidators(t.Validators()...)
 		return nil
 
 	})(field)

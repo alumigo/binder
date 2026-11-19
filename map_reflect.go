@@ -46,9 +46,9 @@ func NewMapReflect(n schema.Schema) (Bind, bool, error) {
 
 }
 
-func (this *MapReflect) AddConversions(conversions []conversion.ConversionAny) {
+func (this *MapReflect) AddConversions(conversions ...conversion.ConversionAny) {
 
-	this.conversions.AddAny(conversions)
+	this.conversions.AddAny(conversions...)
 	value := this.Create()
 	this.conversions = slices.Clip(conversion.FilterResultFromValue(this.conversions, value, nil))
 }

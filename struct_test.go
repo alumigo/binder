@@ -68,7 +68,7 @@ func TestStruct(t *testing.T) {
 				err = str.Traverse(func(node schema.Schema) error {
 					bind, ok := node.(Bind)
 					if ok {
-						bind.AddConversions(conversion.Json())
+						bind.AddConversions(conversion.Json()...)
 					}
 					return nil
 				})

@@ -34,9 +34,9 @@ func NewPrimitiveReflect(n schema.Schema) (Bind, bool, error) {
 
 }
 
-func (this *PrimitiveReflect) AddConversions(conversions []conversion.ConversionAny) {
+func (this *PrimitiveReflect) AddConversions(conversions ...conversion.ConversionAny) {
 
-	this.conversions.AddAny(conversions)
+	this.conversions.AddAny(conversions...)
 	this.conversions = slices.Clip(arrutil.Filter(this.conversions, func(v conversion.ConversionAny) bool {
 
 		targetType := reflect.TypeOf(v.ZeroTargetAny())

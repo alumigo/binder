@@ -8,9 +8,9 @@ type ComposeValidatorAny struct {
 	Validator validator.ValidatorsAny
 }
 
-func (this *ComposeValidatorAny) AddValidators(values []validator.ValidatorAny) {
+func (this *ComposeValidatorAny) AddValidators(values ...validator.ValidatorAny) {
 
-	this.Validator.AddAny(values)
+	this.Validator.AddAny(values...)
 }
 
 func (this ComposeValidatorAny) ValidateAny(target any) error {
