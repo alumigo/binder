@@ -66,7 +66,6 @@ func TestValidator(t *testing.T) {
 		})
 		assert.NoError(t, err)
 
-		//err = bind.Option(OptionEmbeddedValidator)
 		err = OptionEmbeddedValidator(bind)
 		assert.NoError(t, err)
 	}

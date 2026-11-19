@@ -219,10 +219,7 @@ func TestAny(t *testing.T) {
 				OptionTagKey([]string{"json"}),
 				OptionConversion(conversion.Json()...),
 			))(binder)
-			//err = binder.OptionRecursive(
-			//	OptionTagKey([]string{"json"}),
-			//	OptionConversion(conversion.Json()...),
-			//)
+
 			assert.NoError(t, err)
 
 			if testCase.bindFn != nil {

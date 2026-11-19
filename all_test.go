@@ -191,9 +191,6 @@ func TestAllVsNativeJson(t *testing.T) {
 				assert.Equal(t, testCase.isSet, ok)
 				assert.NoError(t, err)
 
-				//instanceJson := testCase.instance()
-				//err = json.Unmarshal(testBasic, instanceJson)
-				//assert.NoError(t, err)
 				assert.Equal(t, target, testCase.expected)
 			}
 
