@@ -69,7 +69,6 @@ func TestConversion(t *testing.T) {
 		})
 		assert.NoError(t, err)
 
-		//err = bind.Option(OptionEmbeddedConversion)
 		err = OptionEmbeddedConversion(bind) //.Option(OptionEmbeddedConversion)
 		assert.NoError(t, err)
 	}

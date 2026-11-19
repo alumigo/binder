@@ -77,9 +77,6 @@ func (this *PointerReflect) setConverted(target reflect.Value, value container.G
 	if !ok || err != nil {
 		return ok, err
 	}
-	//if !ok {
-	//	return this.setItem(target, value)
-	//}
 
 	target.Elem().Set(reflect.ValueOf(result))
 

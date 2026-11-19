@@ -48,9 +48,6 @@ type ComposeBind interface {
 
 	IsSettable(any) bool
 
-	//Option(...schema.Option) error
-	//OptionRecursive(...schema.Option) error
-
 	Traverse(schema.Traverser) error
 }
 

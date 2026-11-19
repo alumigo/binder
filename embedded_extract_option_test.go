@@ -52,7 +52,6 @@ func TestOptionStructField(t *testing.T) {
 		})
 		assert.NoError(t, err)
 
-		//err = bind.Option(OptionEmbeddedStructField)
 		err = OptionEmbeddedStructField(bind)
 		assert.NoError(t, err)
 	}

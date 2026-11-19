@@ -71,7 +71,6 @@ func TestOption(t *testing.T) {
 		})
 		assert.NoError(t, err)
 
-		//err = bind.Option(OptionEmbedded)
 		err = OptionEmbedded(bind)
 		assert.NoError(t, err)
 	}

@@ -281,10 +281,6 @@ func TestPointerReflect(t *testing.T) {
 
 			t.Parallel()
 
-			//binder, ok, err := AutoFromReflection(reflect.TypeOf(new(json.Unmarshaler)))
-			//assert.NoError(t, err)
-			//assert.Equal(t, ok, true)
-
 			binder := testCase.bind
 
 			err := binder.Traverse(
@@ -294,10 +290,6 @@ func TestPointerReflect(t *testing.T) {
 				),
 			)
 			assert.NoError(t, err)
-
-			//if testCase.bindFn != nil {
-			//	testCase.bindFn(binder.(*PointerReflect))
-			//}
 
 			settable := binder.IsSettable(testCase.instance)
 			assert.Equal(t, testCase.settable, settable)
