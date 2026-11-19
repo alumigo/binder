@@ -45,11 +45,6 @@ func (this *SliceReflect) AddConversions(conversions []conversion.ConversionAny)
 	this.conversion = slices.Clip(conversion.FilterResultFromValue(this.conversion, this.Create(), nil))
 }
 
-//func (this *SliceReflect) Option(options ...schema.Option) error {
-//
-//	return schema.Observers(options).Observe(this)
-//}
-
 func (this *SliceReflect) ConcreteNode() schema.Schema {
 
 	return this
