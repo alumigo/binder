@@ -8,8 +8,9 @@ import (
 
 	"github.com/alumigo/container"
 	"github.com/alumigo/conversion"
+	"github.com/alumigo/http_server/data"
 	"github.com/alumigo/schema"
-	"github.com/alumigo/sonic/data"
+
 	"github.com/alumigo/validator"
 	"github.com/stretchr/testify/assert"
 )
@@ -270,7 +271,7 @@ func TestStructReflect(t *testing.T) {
 
 			}(),
 			source: func() container.GetAny {
-				result, err := data.NewJson(testBasic)
+				result, err := data.NewJsonDefault(testBasic)
 				assert.NoError(t, err)
 				return result
 			}(),
@@ -308,7 +309,7 @@ func TestStructReflect(t *testing.T) {
 
 			}(),
 			source: func() container.GetAny {
-				result, err := data.NewJson(testBasic)
+				result, err := data.NewJsonDefault(testBasic)
 				assert.NoError(t, err)
 				return result
 			}(),
@@ -346,7 +347,7 @@ func TestStructReflect(t *testing.T) {
 
 			}(),
 			source: func() container.GetAny {
-				result, err := data.NewJson(testBasic)
+				result, err := data.NewJsonDefault(testBasic)
 				assert.NoError(t, err)
 				return result
 			}(),

@@ -9,7 +9,8 @@ import (
 	"github.com/alumigo/conversion"
 	errors2 "github.com/alumigo/errors"
 	"github.com/alumigo/function"
-	"github.com/alumigo/sonic/data"
+	"github.com/alumigo/http_server/data"
+
 	"github.com/alumigo/validator"
 	"github.com/alumigo/validator/errors"
 	"github.com/samber/lo"
@@ -72,7 +73,7 @@ func TestPrimitive(t *testing.T) {
 				bytes, err := json.Marshal(8)
 				assert.NoError(t, err)
 
-				result, err := data.NewJson(bytes)
+				result, err := data.NewJsonDefault(bytes)
 				assert.NoError(t, err)
 				return result
 			}(),
@@ -104,7 +105,7 @@ func TestPrimitive(t *testing.T) {
 				bytes, err := json.Marshal(10.25)
 				assert.NoError(t, err)
 
-				result, err := data.NewJson(bytes)
+				result, err := data.NewJsonDefault(bytes)
 				assert.NoError(t, err)
 				return result
 			}(),
@@ -138,7 +139,7 @@ func TestPrimitive(t *testing.T) {
 				})
 				assert.NoError(t, err)
 
-				result, err := data.NewJson(bytes)
+				result, err := data.NewJsonDefault(bytes)
 				assert.NoError(t, err)
 				return result
 			}(),
@@ -191,7 +192,7 @@ func TestPrimitive(t *testing.T) {
 
 			source: func() container.GetAny {
 				bytes := function.ReturnOrPanic(json.Marshal("abcde"))
-				result := function.ReturnOrPanic(data.NewJson(bytes))
+				result := function.ReturnOrPanic(data.NewJsonDefault(bytes))
 				return result
 			}(),
 		},
@@ -224,7 +225,7 @@ func TestPrimitive(t *testing.T) {
 				bytes, err := json.Marshal("abc")
 				assert.NoError(t, err)
 
-				result, err := data.NewJson(bytes)
+				result, err := data.NewJsonDefault(bytes)
 				assert.NoError(t, err)
 				return result
 			}(),
@@ -273,7 +274,7 @@ func TestPrimitive(t *testing.T) {
 			},
 			source: func() container.GetAny {
 				bytes := function.ReturnOrPanic(json.Marshal(100))
-				result := function.ReturnOrPanic(data.NewJson(bytes))
+				result := function.ReturnOrPanic(data.NewJsonDefault(bytes))
 				return result
 			}(),
 		},

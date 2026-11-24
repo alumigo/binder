@@ -13,7 +13,8 @@ import (
 	"github.com/alumigo/conversion"
 	errors2 "github.com/alumigo/errors"
 	"github.com/alumigo/function"
-	"github.com/alumigo/sonic/data"
+	"github.com/alumigo/http_server/data"
+
 	"github.com/alumigo/validator"
 
 	"github.com/alumigo/schema"
@@ -89,7 +90,7 @@ func TestInterface(t *testing.T) {
 				bytes, err := json.Marshal(frozenTime.Format(time.RFC3339))
 				assert.NoError(t, err)
 
-				result, err := data.NewJson(bytes)
+				result, err := data.NewJsonDefault(bytes)
 				assert.NoError(t, err)
 				return result
 			}(),
@@ -122,7 +123,7 @@ func TestInterface(t *testing.T) {
 				})
 				assert.NoError(t, err)
 
-				result, err := data.NewJson(bytes)
+				result, err := data.NewJsonDefault(bytes)
 				assert.NoError(t, err)
 				return result
 			}(),
@@ -153,7 +154,7 @@ func TestInterface(t *testing.T) {
 				bytes, err := json.Marshal(struct{}{})
 				assert.NoError(t, err)
 
-				result, err := data.NewJson(bytes)
+				result, err := data.NewJsonDefault(bytes)
 				assert.NoError(t, err)
 				return result
 			}(),
@@ -196,7 +197,7 @@ func TestInterface(t *testing.T) {
 				bytes, err := json.Marshal(frozenTime.Format(time.RFC3339))
 				assert.NoError(t, err)
 
-				result, err := data.NewJson(bytes)
+				result, err := data.NewJsonDefault(bytes)
 				assert.NoError(t, err)
 				return result
 			}(),
@@ -237,7 +238,7 @@ func TestInterface(t *testing.T) {
 				bytes, err := json.Marshal(frozenTime.Format(time.RFC3339))
 				assert.NoError(t, err)
 
-				result, err := data.NewJson(bytes)
+				result, err := data.NewJsonDefault(bytes)
 				assert.NoError(t, err)
 				return result
 			}(),
@@ -290,7 +291,7 @@ func TestInterface(t *testing.T) {
 				bytes, err := json.Marshal(frozenTime.Format(time.RFC3339))
 				assert.NoError(t, err)
 
-				result, err := data.NewJson(bytes)
+				result, err := data.NewJsonDefault(bytes)
 				assert.NoError(t, err)
 				return result
 			}(),

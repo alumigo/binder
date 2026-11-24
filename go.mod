@@ -24,13 +24,12 @@ replace (
 )
 
 require (
-	github.com/IBM/fp-go v1.1.84
 	github.com/alumigo/container v0.0.0-00010101000000-000000000000
 	github.com/alumigo/conversion v1.0.0
 	github.com/alumigo/errors v0.0.0-00010101000000-000000000000
 	github.com/alumigo/function v1.0.0
+	github.com/alumigo/http_server v0.0.0-00010101000000-000000000000
 	github.com/alumigo/schema v0.0.0-00010101000000-000000000000
-	github.com/alumigo/sonic v0.0.0-00010101000000-000000000000
 	github.com/alumigo/types v0.0.0-00010101000000-000000000000
 	github.com/alumigo/validator v1.0.0-00010101000000-000000000000
 	github.com/bytedance/sonic v1.15.4

@@ -9,8 +9,8 @@ import (
 	"github.com/alumigo/container"
 	"github.com/alumigo/conversion"
 	"github.com/alumigo/function"
+	"github.com/alumigo/http_server/data"
 	"github.com/alumigo/schema"
-	"github.com/alumigo/sonic/data"
 	"github.com/alumigo/validator"
 	errors2 "github.com/alumigo/validator/errors"
 	"github.com/stretchr/testify/assert"
@@ -69,7 +69,7 @@ func TestAny(t *testing.T) {
 				})
 			},
 			source: func() container.GetAny {
-				result, err := data.NewJsonFromValue("str")
+				result, err := data.NewJsonFromValueDefault("str")
 				assert.NoError(t, err)
 				return result
 			}(),
@@ -113,7 +113,7 @@ func TestAny(t *testing.T) {
 			},
 			source: func() container.GetAny {
 
-				result, err := data.NewJsonFromValue([]any{
+				result, err := data.NewJsonFromValueDefault([]any{
 					"a", "b", "c",
 				})
 				assert.NoError(t, err)
@@ -163,7 +163,7 @@ func TestAny(t *testing.T) {
 
 			source: func() container.GetAny {
 
-				result, err := data.NewJsonFromValue([]string{
+				result, err := data.NewJsonFromValueDefault([]string{
 					"a", "b", "c",
 				})
 				assert.NoError(t, err)
@@ -199,7 +199,7 @@ func TestAny(t *testing.T) {
 			},
 			source: func() container.GetAny {
 
-				result, err := data.NewJsonFromValue("a,b,c")
+				result, err := data.NewJsonFromValueDefault("a,b,c")
 				assert.NoError(t, err)
 				return result
 			}(),

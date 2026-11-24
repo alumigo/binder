@@ -9,8 +9,8 @@ import (
 	"time"
 
 	"github.com/alumigo/conversion"
+	"github.com/alumigo/http_server/data"
 	"github.com/alumigo/schema"
-	"github.com/alumigo/sonic/data"
 	"github.com/bytedance/sonic"
 )
 
@@ -62,7 +62,7 @@ func BenchmarkBind(b *testing.B) {
 	for i := 0; i < b.N; i++ {
 
 		instance := &TestStructRegistered{}
-		src, _ := data.NewJson(testBasic)
+		src, _ := data.NewJsonDefault(testBasic)
 		_, _ = benchStr.SetAny(instance, src)
 	}
 	b.StopTimer()
@@ -72,7 +72,7 @@ func BenchmarkBind(b *testing.B) {
 func BenchmarkBindStaticJson(b *testing.B) {
 
 	benchStr := BindFactoryBenchmark()
-	src, _ := data.NewJson(testBasic)
+	src, _ := data.NewJsonDefault(testBasic)
 
 	runtime.GC()
 	b.ReportAllocs()

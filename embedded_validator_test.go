@@ -8,8 +8,9 @@ import (
 	"github.com/alumigo/binder/addressable"
 	"github.com/alumigo/conversion"
 	"github.com/alumigo/errors"
+	"github.com/alumigo/http_server/data"
 	"github.com/alumigo/schema"
-	"github.com/alumigo/sonic/data"
+
 	"github.com/alumigo/validator"
 	errors2 "github.com/alumigo/validator/errors"
 	"github.com/stretchr/testify/assert"
@@ -127,7 +128,7 @@ func TestValidator(t *testing.T) {
 			bytes, err := json.Marshal(testCase.source)
 			assert.NoError(t, err)
 
-			source, err := data.NewJson(bytes)
+			source, err := data.NewJsonDefault(bytes)
 			assert.NoError(t, err)
 
 			target := &TestValidatorStruct{}
