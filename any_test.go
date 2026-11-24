@@ -12,6 +12,7 @@ import (
 	"github.com/alumigo/schema"
 	"github.com/alumigo/sonic/data"
 	"github.com/alumigo/validator"
+	errors2 "github.com/alumigo/validator/errors"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -148,12 +149,12 @@ func TestAny(t *testing.T) {
 				assert.Equal(t, 1, len(binder.Validator))
 
 			},
-			error: validator.NewErrorValidator(
+			error: errors2.NewValidator(
 				validator.NewSliceLength[[]any](validator.NewMinimum[int](4, false)),
 				[]any{
 					"a", "b", "c",
 				},
-				validator.NewErrorValidator(
+				errors2.NewValidator(
 					validator.NewMinimum[int](4, false),
 					3,
 					nil,

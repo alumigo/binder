@@ -11,6 +11,7 @@ import (
 	"github.com/alumigo/schema"
 	"github.com/alumigo/sonic/data"
 	"github.com/alumigo/validator"
+	errors2 "github.com/alumigo/validator/errors"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -20,7 +21,7 @@ type TestValidatorStruct struct {
 	Map       map[int]string `json:"map"`
 }
 
-func (this *TestValidatorStruct) EmbeddedValidator(any) []addressable.Validator {
+func (this *TestValidatorStruct) EmbeddedValidator(any) ([]addressable.Validator, error) {
 
 	return []addressable.Validator{
 		addressable.NewValidator(this,
@@ -37,7 +38,7 @@ func (this *TestValidatorStruct) EmbeddedValidator(any) []addressable.Validator 
 				},
 			),
 		),
-	}
+	}, nil
 }
 
 func TestValidator(t *testing.T) {
@@ -101,15 +102,15 @@ func TestValidator(t *testing.T) {
 				"slice":     []int{1, 2, 3, 4, 5, 6},
 			},
 			error: errors.Map{
-				"primitive": validator.NewErrorValidator(validator.NewStringsLength(validator.NewMinimum(5, true)), "abcd",
-					validator.NewErrorValidator(validator.NewMinimum(5, true), 4, nil),
+				"primitive": errors2.NewValidator(validator.NewStringsLength(validator.NewMinimum(5, true)), "abcd",
+					errors2.NewValidator(validator.NewMinimum(5, true), 4, nil),
 				),
-				"slice": validator.NewErrorValidator(
+				"slice": errors2.NewValidator(
 					validator.NewSliceLength[[]int](
 						validator.NewMaximum(5, true),
 					),
 					[]int{1, 2, 3, 4, 5, 6},
-					validator.NewErrorValidator(
+					errors2.NewValidator(
 						validator.NewMaximum(5, true), 6, nil,
 					),
 				),

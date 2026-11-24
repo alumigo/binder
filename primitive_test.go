@@ -11,6 +11,7 @@ import (
 	"github.com/alumigo/function"
 	"github.com/alumigo/sonic/data"
 	"github.com/alumigo/validator"
+	"github.com/alumigo/validator/errors"
 	"github.com/samber/lo"
 	"github.com/stretchr/testify/assert"
 )
@@ -228,11 +229,11 @@ func TestPrimitive(t *testing.T) {
 				return result
 			}(),
 			error: errors2.Errors{
-				validator.NewErrorValidator(
+				errors.NewValidator(
 					validator.NewStringsLength(validator.NewMinimum[int](5, false)),
 					"abc",
 
-					validator.NewErrorValidator(
+					errors.NewValidator(
 						validator.NewMinimum[int](5, false),
 						3,
 						nil,

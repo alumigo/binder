@@ -19,13 +19,13 @@ type TestPrimitiveInStructChildren struct {
 	Primitive TestNamedString
 }
 
-func (this *TestPrimitiveInStructChildren) EmbeddedConversion(any) []addressable.Conversion {
+func (this *TestPrimitiveInStructChildren) EmbeddedConversion(any) ([]addressable.Conversion, error) {
 
 	return []addressable.Conversion{
 		addressable.NewConversion[TestNamedString](&this.Primitive,
 			conversion.NewWrapAnySource[string, TestNamedString](conversion.NewStringApproximate[TestNamedString]()),
 		),
-	}
+	}, nil
 }
 
 func TestPrimitiveString(t *testing.T) {

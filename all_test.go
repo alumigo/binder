@@ -28,19 +28,19 @@ func NewDocumentScan() *File {
 	return &File{}
 }
 
-func (this *File) EmbeddedConversion(any) []addressable.Conversion {
+func (this *File) EmbeddedConversion(any) ([]addressable.Conversion, error) {
 
-	return []addressable.Conversion{}
+	return []addressable.Conversion{}, nil
 }
 
-func (this *File) EmbeddedValidator(any) []addressable.Validator {
+func (this *File) EmbeddedValidator(any) ([]addressable.Validator, error) {
 
 	return []addressable.Validator{
 		addressable.NewValidator(
 			&this.File,
 			validator.NewNotNil[multipart.FileHeader](),
 		),
-	}
+	}, nil
 
 }
 

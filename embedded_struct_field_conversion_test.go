@@ -17,13 +17,13 @@ type StructFieldConversionTest struct {
 	Slice []string `json:"slice"`
 }
 
-func (this *StructFieldConversionTest) EmbeddedConversion(any) []addressable.Conversion {
+func (this *StructFieldConversionTest) EmbeddedConversion(any) ([]addressable.Conversion, error) {
 
 	return []addressable.Conversion{
 		addressable.NewConversion(&this.Slice,
 			conversion.NewWrapAnySource[string, []string](conversion.NewSliceFromString[[]string](",")),
 		),
-	}
+	}, nil
 }
 
 func TestStructFieldConversion(t *testing.T) {

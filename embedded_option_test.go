@@ -17,7 +17,7 @@ type TestOptionStruct struct {
 	Slice []string `json:"slice"`
 }
 
-func (this *TestOptionStruct) EmbeddedOption(any) []addressable.Option {
+func (this *TestOptionStruct) EmbeddedOption(any) ([]addressable.Option, error) {
 
 	return []addressable.Option{
 		addressable.NewOption(this,
@@ -42,7 +42,7 @@ func (this *TestOptionStruct) EmbeddedOption(any) []addressable.Option {
 				),
 			),
 		),
-	}
+	}, nil
 }
 
 func TestOption(t *testing.T) {

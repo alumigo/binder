@@ -6,17 +6,21 @@ import (
 )
 
 type EmbeddedValidator interface {
-	EmbeddedValidator(any) []addressable.Validator
+	EmbeddedValidator(any) ([]addressable.Validator, error)
 }
 
-func EmbeddedValidatorExtractor(s any, embeddedParam any) ([]addressable.Validator, bool) {
+func EmbeddedValidatorExtractor(s any, embeddedParam any) ([]addressable.Validator, bool, error) {
 
 	v, ok := s.(EmbeddedValidator)
 	if ok {
-		return v.EmbeddedValidator(embeddedParam), true
+		result, err := v.EmbeddedValidator(embeddedParam)
+		if err != nil {
+			return nil, false, err
+		}
+		return result, true, nil
 	}
 
-	return nil, false
+	return nil, false, nil
 }
 
 func OptionEmbeddedValidator(n schema.Schema) error {
@@ -27,7 +31,7 @@ func OptionEmbeddedValidator(n schema.Schema) error {
 func OptionEmbeddedValidatorParam(param any) schema.Traverser {
 
 	return schema.EmbeddedTypeExtractor(
-		func(a any) ([]addressable.Validator, bool) {
+		func(a any) ([]addressable.Validator, bool, error) {
 			return EmbeddedValidatorExtractor(a, param)
 		},
 		OptionEmbeddedValidatorStructHandler,
@@ -42,7 +46,7 @@ func OptionEmbeddedValidatorStructField(n schema.Schema) error {
 func OptionEmbeddedValidatorStructFieldParam(param any) schema.Traverser {
 
 	return schema.EmbeddedStructFieldTypeExtractor(
-		func(s any) ([]addressable.Validator, bool) {
+		func(s any) ([]addressable.Validator, bool, error) {
 			return EmbeddedValidatorExtractor(s, param)
 		},
 		OptionEmbeddedValidatorStructHandler,

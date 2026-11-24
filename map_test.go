@@ -15,6 +15,7 @@ import (
 	"github.com/alumigo/schema"
 	"github.com/alumigo/sonic/data"
 	"github.com/alumigo/validator"
+	"github.com/alumigo/validator/errors"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -191,12 +192,12 @@ func TestMap(t *testing.T) {
 				)
 			},
 			error: errors2.Errors{
-				validator.NewErrorValidator(
+				errors.NewValidator(
 					validator.NewMapLength[TestMapType, string, encoding.TextUnmarshaler](validator.NewMinimum[int](2, false)),
 					TestMapType{
 						"time": &frozenTime,
 					},
-					validator.NewErrorValidator(
+					errors.NewValidator(
 						validator.NewMinimum[int](2, false),
 						1,
 						nil,

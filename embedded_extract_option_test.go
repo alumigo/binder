@@ -17,13 +17,13 @@ type TestOptionStructFieldStruct struct {
 	Slice []string `json:"slice"`
 }
 
-func (this *TestOptionStructFieldStruct) EmbeddedOption(any) []addressable.Option {
+func (this *TestOptionStructFieldStruct) EmbeddedOption(any) ([]addressable.Option, error) {
 
 	return []addressable.Option{
 		addressable.NewOption(&this.Slice, OptionConversion(
 			conversion.NewSliceFromString[[]string](","),
 		)),
-	}
+	}, nil
 }
 
 func TestOptionStructField(t *testing.T) {

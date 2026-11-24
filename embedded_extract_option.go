@@ -8,17 +8,21 @@ import (
 // EmbeddedOption
 // implement to embedded options for extraction and application to a schema.
 type EmbeddedOption interface {
-	EmbeddedOption(any) []addressable.Option
+	EmbeddedOption(any) ([]addressable.Option, error)
 }
 
-func EmbeddedOptionExtractor(s any, embeddedParam any) ([]addressable.Option, bool) {
+func EmbeddedOptionExtractor(s any, embeddedParam any) ([]addressable.Option, bool, error) {
 
 	v, ok := s.(EmbeddedOption)
 	if ok {
-		return v.EmbeddedOption(embeddedParam), true
+		result, err := v.EmbeddedOption(embeddedParam)
+		if err != nil {
+			return nil, false, err
+		}
+		return result, true, nil
 	}
 
-	return nil, false
+	return nil, false, nil
 }
 
 func OptionEmbedded(node schema.Schema) error {
@@ -34,8 +38,8 @@ func OptionEmbeddedStructField(node schema.Schema) error {
 func OptionEmbeddedParam(param any) schema.Traverser {
 
 	return schema.EmbeddedOptionType(
-		func(a any) ([]addressable.Option, bool) {
-			return EmbeddedOptionExtractor(a, nil)
+		func(a any) ([]addressable.Option, bool, error) {
+			return EmbeddedOptionExtractor(a, param)
 		},
 	)
 }
@@ -43,8 +47,8 @@ func OptionEmbeddedParam(param any) schema.Traverser {
 func OptionEmbeddedStructFieldParam(param any) schema.Traverser {
 
 	return schema.EmbeddedOptionStructField(
-		func(a any) ([]addressable.Option, bool) {
-			return EmbeddedOptionExtractor(a, nil)
+		func(a any) ([]addressable.Option, bool, error) {
+			return EmbeddedOptionExtractor(a, param)
 		},
 	)
 }

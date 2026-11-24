@@ -13,6 +13,7 @@ import (
 	"github.com/alumigo/schema"
 	"github.com/alumigo/sonic/data"
 	"github.com/alumigo/validator"
+	errors2 "github.com/alumigo/validator/errors"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -244,13 +245,13 @@ func TestMapReflect(t *testing.T) {
 
 				return binder.(*MapReflect)
 			},
-			error: validator.NewErrorValidator(
+			error: errors2.NewValidator(
 				validator.NewMapLength[TestMapReflectType, string, json.Unmarshaler](validator.NewMinimum[int](2, false)),
 				TestMapReflectType{
 					"time": &frozenTime,
 				},
 				//nil,
-				validator.NewErrorValidator(
+				errors2.NewValidator(
 					validator.NewMinimum[int](2, false),
 					1,
 					nil,
