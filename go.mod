@@ -14,8 +14,7 @@ replace (
 	github.com/alumigo/number => ../number
 	github.com/alumigo/openapi => ../openapi
 	github.com/alumigo/schema => ../schema
-	github.com/alumigo/sonic => ../sonic
-	github.com/alumigo/strings => ../strings
+
 	github.com/alumigo/template => ../template
 	github.com/alumigo/translator => ../translator
 	github.com/alumigo/types => ../types
