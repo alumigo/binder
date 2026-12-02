@@ -9,7 +9,7 @@ require (
 	github.com/alumigo/errors v0.0.2
 	github.com/alumigo/function v0.0.2
 	github.com/alumigo/http_server v0.0.2
-	github.com/alumigo/schema v0.0.2
+	github.com/alumigo/schema v0.0.3
 	github.com/alumigo/types v0.0.2
 	github.com/alumigo/validator v0.0.2
 	github.com/bytedance/sonic v1.15.4
