@@ -119,7 +119,7 @@ func TestOptionStructField(t *testing.T) {
 
 			target := &TestOptionStructFieldStruct{}
 
-			ok, err := bind.SetAny(target, source)
+			ok, err := bind.Set(target, source)
 
 			assert.Equal(t, testCase.isSet, ok)
 

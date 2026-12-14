@@ -1,74 +1,112 @@
 package binder
 
 import (
+	"reflect"
+	"slices"
+
 	"github.com/alumigo/container"
+	"github.com/alumigo/conversion"
 	"github.com/alumigo/errors"
 	"github.com/alumigo/schema"
-	"github.com/alumigo/types"
+	"github.com/gookit/goutil/arrutil"
 )
 
-type Primitive[T types.Primitive] struct {
+type Primitive struct {
 	*schema.Primitive
 
-	ComposeConversion[T]
-	ComposeValidator[T]
-	ComposeIsSettableType[T]
+	conversions conversion.ConversionsAny
+	ComposeValidatorAny
 }
 
-func NewPrimitive[T types.Primitive](n schema.Schema) (Bind, bool, error) {
+func NewPrimitive(n schema.Schema) (Bind, bool, error) {
 
-	result := &Primitive[T]{
-		Primitive: n.(*schema.Primitive),
+	asserted, ok := n.(*schema.Primitive)
+	if !ok {
+		return nil, false, nil
 	}
-	result.ComposeTraverseSelf.Schema = result
+
+	result := &Primitive{
+		Primitive: asserted,
+	}
+	result.Primitive.ComposeTraverseSelf.Schema = result
 
 	return result, true, nil
 
 }
 
-func (this *Primitive[T]) Set(rv *T, value container.GetAny) (ok bool, err error) {
+func (this *Primitive) AddConversions(conversions ...conversion.ConversionAny) {
 
-	var result T
-	raw := value.GetAny()
+	this.conversions.AddAny(conversions...)
+	this.conversions = slices.Clip(arrutil.Filter(this.conversions, func(v conversion.ConversionAny) bool {
 
-	result, ok = raw.(T)
+		targetType := reflect.TypeOf(v.ZeroTargetAny())
 
-	if !ok {
+		if this.Type() == targetType {
+			return true
+		}
 
-		if len(this.Conversion) > 0 {
+		if this.Type().Kind() == targetType.Kind() {
+			return true
+		}
 
-			result, ok, err = this.Conversion.Convert(raw)
-			if err != nil {
-				return false, err
-			}
+		return false
+
+	}))
+}
+
+func (this *Primitive) Validate(target any) (err error) {
+
+	return this.ValidateAny(reflect.ValueOf(target).Elem().Interface())
+
+}
+
+func (this *Primitive) Set(target any, container container.GetAny) (ok bool, err error) {
+
+	value := container.GetAny()
+
+	if len(this.conversions) > 0 {
+
+		var converted any
+		converted, ok, err = this.conversions.ConvertAny(value)
+		if err != nil {
+			return ok, err
+		}
+		if ok {
+			value = converted
 		}
 	}
 
-	if !ok {
+	targetRv := reflect.ValueOf(target)
 
-		return false, errors.NewTypeFromValue(result, raw)
+	valueRt := reflect.TypeOf(value)
+
+	if this.Type() == valueRt {
+
+		targetRv.Elem().Set(reflect.ValueOf(value))
+		return true, nil
 	}
 
-	err = this.Validator.Validate(result)
-	if err != nil {
-		return false, err
+	if valueRt.Kind() == this.Type().Kind() && valueRt.ConvertibleTo(this.Type()) {
+
+		converted := reflect.ValueOf(value).Convert(this.Type())
+		targetRv.Elem().Set(converted)
+		return true, nil
 	}
 
-	*rv = result
-
-	return true, nil
+	return false, errors.NewType(this.Primitive.Type(), reflect.TypeOf(container.GetAny()))
 }
 
-func (this *Primitive[T]) SetAny(rv any, value container.GetAny) (bool, error) {
+func (this *Primitive) IsSettable(value any) (ok bool) {
 
-	ptrString, ok := rv.(*T)
-	if ok {
-		return this.Set(ptrString, value)
+	if PointerTo(this.Type(), value) {
+		return true
 	}
-	return false, nil
+
+	return false
+
 }
 
-func (this *Primitive[T]) ConcreteNode() schema.Schema {
+func (this *Primitive) ConcreteNode() schema.Schema {
 
 	return this
 }

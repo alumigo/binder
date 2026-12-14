@@ -93,7 +93,7 @@ func TestValidator(t *testing.T) {
 		},
 		{
 			name:  "invalid",
-			isSet: false,
+			isSet: true,
 			expect: &TestValidatorStruct{
 				Primitive: "abcd",
 				Slice:     []int{1, 2, 3, 4, 5, 6},
@@ -133,7 +133,7 @@ func TestValidator(t *testing.T) {
 
 			target := &TestValidatorStruct{}
 
-			ok, err := bind.SetAny(target, source)
+			ok, err := bind.Set(target, source)
 
 			assert.Equal(t, testCase.isSet, ok)
 
@@ -146,6 +146,22 @@ func TestValidator(t *testing.T) {
 				assert.NoError(t, err)
 
 				assert.Equal(t, target, testCase.expect)
+			}
+
+			if err == nil {
+
+				err = bind.Validate(target)
+
+				if err != nil {
+
+					assert.Equal(t, testCase.isSet, ok)
+					assert.Equal(t, testCase.error, err)
+				}
+
+				if testCase.error != nil {
+
+					assert.Error(t, err)
+				}
 			}
 
 		})

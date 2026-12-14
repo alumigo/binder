@@ -10,7 +10,7 @@ import (
 	"github.com/alumigo/schema"
 )
 
-type ArrayReflect struct {
+type Array struct {
 	*schema.Array
 	item Bind
 
@@ -18,7 +18,7 @@ type ArrayReflect struct {
 	ComposeValidatorAny
 }
 
-func NewArrayReflect(n schema.Schema) (Bind, bool, error) {
+func NewArray(n schema.Schema) (Bind, bool, error) {
 
 	asserted, ok := n.(*schema.Array)
 	if !ok {
@@ -30,7 +30,7 @@ func NewArrayReflect(n schema.Schema) (Bind, bool, error) {
 		return nil, ok1, err
 	}
 
-	result := &ArrayReflect{
+	result := &Array{
 		Array: asserted,
 		item:  bind,
 	}
@@ -39,13 +39,13 @@ func NewArrayReflect(n schema.Schema) (Bind, bool, error) {
 
 }
 
-func (this *ArrayReflect) AddConversions(conversions ...conversion.ConversionAny) {
+func (this *Array) AddConversions(conversions ...conversion.ConversionAny) {
 
 	this.conversions.AddAny(conversions...)
 	this.conversions = slices.Clip(conversion.FilterResultFromValue(this.conversions, this.Create(), nil))
 }
 
-func (this *ArrayReflect) Traverse(fn schema.Traverser) error {
+func (this *Array) Traverse(fn schema.Traverser) error {
 
 	err := fn(this)
 	if err != nil {
@@ -55,17 +55,17 @@ func (this *ArrayReflect) Traverse(fn schema.Traverser) error {
 
 }
 
-func (this *ArrayReflect) Element() schema.Schema {
+func (this *Array) Element() schema.Schema {
 
 	return this.item
 }
 
-func (this *ArrayReflect) ConcreteNode() schema.Schema {
+func (this *Array) ConcreteNode() schema.Schema {
 
 	return this
 }
 
-func (this *ArrayReflect) setIterator(dest reflect.Value, keyValue container.MapGetAny) (bool, error) {
+func (this *Array) setIterator(dest reflect.Value, keyValue container.MapGetAny) (bool, error) {
 
 	targetElement := dest.Elem()
 	targetLen := targetElement.Len()
@@ -100,7 +100,7 @@ func (this *ArrayReflect) setIterator(dest reflect.Value, keyValue container.Map
 
 		var err error
 		rvTargetItem := targetElement.Index(i)
-		ok, err = this.item.SetAny(rvTargetItem.Addr().Interface(), item)
+		ok, err = this.item.Set(rvTargetItem.Addr().Interface(), item)
 		closureArg.values = append(closureArg.values, rvTargetItem)
 
 		if err != nil {
@@ -123,32 +123,32 @@ func (this *ArrayReflect) setIterator(dest reflect.Value, keyValue container.Map
 	return closureArg.isSet, nil
 }
 
-func (this *ArrayReflect) setConverted(rv reflect.Value, value container.GetAny) (bool, error) {
+func (this *Array) setDirect(rv reflect.Value, container container.GetAny) (bool, error) {
 
-	result, ok, err := this.conversions.ConvertAny(value.GetAny())
-	if !ok || err != nil {
-		return ok, err
+	value := container.GetAny()
+
+	if len(this.conversions) > 0 {
+
+		result, ok, err := this.conversions.ConvertAny(value)
+		if err != nil {
+			return false, err
+		}
+		if ok {
+			value = result
+		}
 	}
 
-	return this.setDirect(rv, container.NewValue(result)), nil
+	if this.Type() == reflect.TypeOf(value) {
 
-}
+		rv.Elem().Set(reflect.ValueOf(value))
 
-func (this *ArrayReflect) setDirect(rv reflect.Value, value container.GetAny) bool {
-
-	directValue := value.GetAny()
-
-	if this.Type() == reflect.TypeOf(directValue) {
-
-		rv.Elem().Set(reflect.ValueOf(directValue))
-
-		return true
+		return true, nil
 	}
 
-	return false
+	return false, nil
 }
 
-func (this *ArrayReflect) SetAny(target any, source container.GetAny) (ok bool, err error) {
+func (this *Array) Set(target any, source container.GetAny) (ok bool, err error) {
 
 	rv := reflect.ValueOf(target)
 
@@ -158,14 +158,9 @@ func (this *ArrayReflect) SetAny(target any, source container.GetAny) (ok bool, 
 	}
 
 	if !ok {
-		ok = this.setDirect(rv, source)
-	}
-
-	if !ok && len(this.conversions) > 0 {
-
-		ok, err = this.setConverted(rv, source)
+		ok, err = this.setDirect(rv, source)
 		if err != nil {
-			return ok, err
+			return false, err
 		}
 	}
 
@@ -176,24 +171,21 @@ func (this *ArrayReflect) SetAny(target any, source container.GetAny) (ok bool, 
 		return false, errors.NewType(this.Type(), reflect.TypeOf(source.GetAny()))
 	}
 
-	err = this.ValidateAny(target)
-	if err != nil {
-		return false, err
-	}
 	return ok, nil
 }
 
-func (this *ArrayReflect) IsSettable(value any) bool {
+func (this *Array) IsSettable(value any) bool {
 
 	return PointerTo(this.Type(), value)
 }
 
-func (this *ArrayReflect) ValidateAny(target any) error {
+func (this *Array) Validate(target any) error {
 
 	if len(this.Validator) == 0 {
 		return nil
 	}
 
-	rv := reflect.ValueOf(target)
-	return this.Validator.ValidateAny(rv.Elem().Interface())
+	return this.Validator.ValidateAny(
+		reflect.ValueOf(target).Elem().Interface(),
+	)
 }

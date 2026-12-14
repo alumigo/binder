@@ -1,53 +1,61 @@
 package binder
 
 import (
-	"unsafe"
+	"reflect"
+	"slices"
 
 	"github.com/alumigo/container"
+	"github.com/alumigo/conversion"
 	"github.com/alumigo/errors"
 	"github.com/alumigo/schema"
 )
 
-type Slice[S ~[]E, E any] struct {
+type Slice struct {
 	*schema.Slice
-	item BindType[E]
+	item Bind
 
-	ComposeConversion[[]E]
-	ComposeValidator[[]E]
+	conversion conversion.ConversionsAny
+	ComposeValidatorAny
 }
 
-func NewSlice[S ~[]E, E any](n schema.Schema) (Bind, bool, error) {
+func NewSlice(n schema.Schema) (Bind, bool, error) {
 
-	slice, ok := n.(*schema.Slice)
+	asserted, ok := n.(*schema.Slice)
 	if !ok {
 		return nil, false, nil
 	}
 
-	element, ok1, err := autoResolve(slice.Element())
+	bind, ok1, err := autoResolve(asserted.Element())
 	if !ok1 || err != nil {
 		return nil, ok1, err
 	}
 
-	assert, ok2 := element.(BindType[E])
-	if !ok2 {
-		return nil, false, nil
-	}
-
-	result := &Slice[S, E]{
-		Slice: slice,
-		item:  assert,
+	result := &Slice{
+		Slice: asserted,
+		item:  bind,
 	}
 
 	return result, true, nil
 
 }
 
-func (this *Slice[S, E]) Element() schema.Schema {
+func (this *Slice) AddConversions(conversions ...conversion.ConversionAny) {
+
+	this.conversion.AddAny(conversions...)
+	this.conversion = slices.Clip(conversion.FilterResultFromValue(this.conversion, this.Create(), nil))
+}
+
+func (this *Slice) ConcreteNode() schema.Schema {
+
+	return this
+}
+
+func (this *Slice) Element() schema.Schema {
 
 	return this.item
 }
 
-func (this *Slice[S, E]) Traverse(fn schema.Traverser) error {
+func (this *Slice) Traverse(fn schema.Traverser) error {
 
 	err := fn(this)
 	if err != nil {
@@ -58,133 +66,59 @@ func (this *Slice[S, E]) Traverse(fn schema.Traverser) error {
 
 }
 
-func (this *Slice[S, E]) ConcreteNode() schema.Schema {
+func (this *Slice) setIterator(dest reflect.Value, source container.MapGetAny) (bool, error) {
 
-	return this
-}
-
-func (this *Slice[S, E]) IsSettable(value any) bool {
-
-	return PointerTo(this.Type(), value)
-}
-
-func (this *Slice[S, E]) SetAny(rv any, value container.GetAny) (bool, error) {
-
-	mainType, ok := rv.(*S)
-	if ok {
-
-		ptr := unsafe.Pointer(mainType)
-		return this.Set((*[]E)(ptr), value)
-	}
-
-	return this.Set(rv.(*[]E), value)
-
-}
-func (this *Slice[S, E]) setDirect(slice *[]E, value container.GetAny) bool {
-
-	switch asserted := value.GetAny().(type) {
-	case S:
-		*slice = asserted
-		return true
-	case []E:
-		*slice = asserted
-		return true
-	default:
-		return false
-	}
-
-}
-
-func (this *Slice[S, E]) Set(slice *[]E, value container.GetAny) (ok bool, err error) {
-
-	sourceKeyValue, isKeyValue := value.(container.MapGetAny)
-	if isKeyValue {
-		ok, err = this.setIterator(slice, sourceKeyValue)
-		if err != nil {
-			return false, err
-		}
-	}
-
-	if !ok {
-		ok = this.setDirect(slice, value)
-	}
-
-	if !ok && len(this.Conversion) > 0 {
-
-		ok, err = this.setConverted(slice, value)
-	}
-
-	if !ok {
-		if !isKeyValue {
-			return false, errors.NewTypeFromValue(slice, value.GetAny())
-		}
-	}
-
-	err = this.Validator.Validate(*slice)
-	if err != nil {
-		return false, err
-	}
-
-	return ok, nil
-
-}
-
-func (this *Slice[S, E]) setIterator(target *[]E, source container.MapGetAny) (bool, error) {
+	destElement := dest.Elem()
+	targetLen := destElement.Len()
 
 	closureArg := struct {
 		errs   errors.Map
-		values []E
 		isSet  bool
+		values []reflect.Value
 	}{
-		errs:   errors.Map{},
-		values: *target,
+		errs: errors.Map{},
 	}
-
-	currentLength := len(closureArg.values)
 
 	source.IterateAny(func(k any, v any) bool {
 
 		i, ok := k.(int)
 		if !ok {
 
-			closureArg.errs[k] = errors.NewKey(k, errors.NewTypeFromValue(i, k))
+			closureArg.errs[k] = errors.NewTypeFromValue(i, k)
 			return true
 		}
 
 		var item container.GetAny
 		item, ok = v.(container.GetAny)
 		if !ok {
-			closureArg.errs[k] = errors.NewValue(k, errors.NewTypeFromValue(item, v))
+			closureArg.errs[k] = errors.NewTypeFromValue(item, v)
 			return true
 		}
 
-		var val E
-
-		exists := currentLength > i
+		var err error
+		exists := targetLen > i
 		if exists {
-			val = closureArg.values[i]
+
+			rValues := destElement.Index(i)
+			ok, err = this.item.Set(rValues.Addr().Interface(), item)
+			closureArg.values = append(closureArg.values, rValues)
+
+		} else {
+
+			rValue := reflect.New(this.Slice.Element().Type())
+			ok, err = this.item.Set(rValue.Interface(), item)
+			closureArg.values = append(closureArg.values, rValue.Elem())
 		}
 
-		var err error
-		ok, err = this.item.Set(&val, item)
 		if err != nil {
-
-			closureArg.errs[k] = err
-
+			closureArg.errs[i] = err
 			return true
 		}
 		if !ok {
 			return true
 		}
 
-		if exists {
-			closureArg.values[i] = val
-		} else {
-			closureArg.values = append(closureArg.values, val)
-		}
-
 		closureArg.isSet = true
-
 		return true
 	})
 
@@ -194,22 +128,73 @@ func (this *Slice[S, E]) setIterator(target *[]E, source container.MapGetAny) (b
 	}
 
 	if closureArg.isSet {
-		*target = closureArg.values
-	}
-	return closureArg.isSet, nil
 
+		slice := reflect.MakeSlice(this.Slice.Type(), 0, len(closureArg.values))
+		slice = reflect.Append(destElement, closureArg.values...)
+		dest.Elem().Set(slice)
+	}
+
+	return closureArg.isSet, nil
 }
 
-func (this *Slice[S, E]) setConverted(target *[]E, v container.GetAny) (ok bool, err error) {
+func (this *Slice) setDirect(rv reflect.Value, value container.GetAny) (ok bool, err error) {
 
-	var result S
+	val := value.GetAny()
 
-	result, ok, err = this.Conversion.Convert(v.GetAny())
-	if !ok || err != nil {
+	if len(this.conversion) > 0 {
+
+		var converted any
+		converted, ok, err = this.conversion.ConvertAny(val)
+		if err != nil {
+			return ok, err
+		}
+		if ok {
+			val = converted
+		}
+
+	}
+
+	if this.Type() == reflect.TypeOf(val) {
+
+		rv.Elem().Set(reflect.ValueOf(val))
+
+		return true, nil
+	}
+
+	return false, nil
+}
+
+func (this *Slice) Set(target any, value container.GetAny) (ok bool, err error) {
+
+	targetRV := reflect.ValueOf(target)
+	sourceKeyValue, isKeyValue := value.(container.MapGetAny)
+	if isKeyValue {
+		ok, err = this.setIterator(targetRV, sourceKeyValue)
+		if ok || err != nil {
+			return ok, err
+		}
+	}
+
+	ok, err = this.setDirect(targetRV, value)
+	if ok || err != nil {
 		return ok, err
 	}
 
-	*target = result
+	if isKeyValue {
+		return
+	}
+	return false, errors.NewType(targetRV.Type(), reflect.TypeOf(value.GetAny()))
 
-	return true, nil
+}
+
+func (this *Slice) Validate(target any) error {
+
+	targetRV := reflect.ValueOf(target)
+	return this.Validator.ValidateAny(targetRV.Elem().Interface())
+
+}
+
+func (this *Slice) IsSettable(value any) bool {
+
+	return PointerTo(this.Type(), value)
 }

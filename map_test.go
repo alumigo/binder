@@ -1,7 +1,6 @@
 package binder
 
 import (
-	"encoding"
 	"encoding/json"
 	"reflect"
 	"strings"
@@ -10,24 +9,18 @@ import (
 
 	"github.com/alumigo/container"
 	"github.com/alumigo/conversion"
-	errors2 "github.com/alumigo/errors"
 	"github.com/alumigo/function"
 	"github.com/alumigo/http_server/data"
 	"github.com/alumigo/schema"
 
 	"github.com/alumigo/validator"
-	"github.com/alumigo/validator/errors"
+	errors2 "github.com/alumigo/validator/errors"
 	"github.com/stretchr/testify/assert"
 )
 
-type TestMapType map[string]encoding.TextUnmarshaler
+type TestMapReflectType map[string]json.Unmarshaler
 
-func init() {
-
-	RegisterFactory(NewMap[TestMapType, string, encoding.TextUnmarshaler])
-}
-
-func TestMap(t *testing.T) {
+func TestMapReflect(t *testing.T) {
 
 	frozenTime := time.Date(2020, time.January, 1, 2, 3, 4, 0, time.UTC)
 
@@ -36,7 +29,7 @@ func TestMap(t *testing.T) {
 	testCases := []struct {
 		name     string
 		error    error
-		bindFn   func(*Map[TestMapType, string, encoding.TextUnmarshaler])
+		bindFn   func() *Map
 		instance any
 		expect   any
 		source   container.GetAny
@@ -44,14 +37,18 @@ func TestMap(t *testing.T) {
 		settable bool
 	}{
 		{
-			name:     "success",
+			name:     "success typed",
 			isSet:    true,
-			instance: &TestMapType{},
-			expect: &TestMapType{
+			instance: &TestMapReflectType{},
+			expect: &TestMapReflectType{
 				"time": &frozenTime,
 			},
 			settable: true,
-			bindFn: func(binder *Map[TestMapType, string, encoding.TextUnmarshaler]) {
+			bindFn: func() *Map {
+
+				binder, ok, err := AutoFromReflection(reflect.TypeOf(TestMapReflectType{}))
+				assert.NoError(t, err)
+				assert.Equal(t, ok, true)
 
 				_ = binder.Traverse(func(node schema.Schema) error {
 					b := node.(Bind)
@@ -61,6 +58,8 @@ func TestMap(t *testing.T) {
 					)
 					return nil
 				})
+
+				return binder.(*Map)
 			},
 			source: func() container.GetAny {
 
@@ -75,12 +74,40 @@ func TestMap(t *testing.T) {
 			}(),
 		},
 		{
+			name:     "success any",
+			isSet:    true,
+			instance: &map[string]any{},
+			expect: &map[string]any{
+				"int": 1,
+			},
+			settable: true,
+			bindFn: func() *Map {
+
+				binder, ok, err := AutoFromReflection(reflect.TypeOf(map[string]any{}))
+				assert.NoError(t, err)
+				assert.Equal(t, ok, true)
+
+				return binder.(*Map)
+
+			},
+			source: func() container.GetAny {
+
+				return container.NewMap(map[string]any{
+					"int": container.NewValue(1),
+				})
+			}(),
+		},
+		{
 			name:     "invalid json",
 			isSet:    false,
-			instance: &TestMapType{},
-			expect:   &TestMapType{},
+			instance: &TestMapReflectType{},
+			expect:   &TestMapReflectType{},
 			settable: true,
-			bindFn: func(binder *Map[TestMapType, string, encoding.TextUnmarshaler]) {
+			bindFn: func() *Map {
+
+				binder, ok, err := AutoFromReflection(reflect.TypeOf(TestMapReflectType{}))
+				assert.NoError(t, err)
+				assert.Equal(t, ok, true)
 
 				_ = binder.Traverse(func(node schema.Schema) error {
 					b := node.(Bind)
@@ -90,6 +117,9 @@ func TestMap(t *testing.T) {
 					)
 					return nil
 				})
+
+				return binder.(*Map)
+
 			},
 			source: func() container.GetAny {
 
@@ -104,10 +134,14 @@ func TestMap(t *testing.T) {
 		{
 			name:     "empty",
 			isSet:    false,
-			instance: &TestMapType{},
-			expect:   &TestMapType{},
+			instance: &TestMapReflectType{},
+			expect:   &TestMapReflectType{},
 			settable: true,
-			bindFn: func(binder *Map[TestMapType, string, encoding.TextUnmarshaler]) {
+			bindFn: func() *Map {
+
+				binder, ok, err := AutoFromReflection(reflect.TypeOf(TestMapReflectType{}))
+				assert.NoError(t, err)
+				assert.Equal(t, ok, true)
 
 				_ = binder.Traverse(func(node schema.Schema) error {
 					b := node.(Bind)
@@ -117,6 +151,7 @@ func TestMap(t *testing.T) {
 					)
 					return nil
 				})
+				return binder.(*Map)
 			},
 			source: func() container.GetAny {
 
@@ -131,18 +166,29 @@ func TestMap(t *testing.T) {
 		{
 			name:     "not settable",
 			isSet:    true,
-			instance: TestMapType{},
+			instance: TestMapReflectType{},
 			settable: false,
+			bindFn: func() *Map {
+				binder, ok, err := AutoFromReflection(reflect.TypeOf(TestMapReflectType{}))
+				assert.NoError(t, err)
+				assert.Equal(t, ok, true)
+
+				return binder.(*Map)
+			},
 		},
 		{
 			name:     "validator valid",
 			isSet:    true,
-			instance: &TestMapType{},
-			expect: &TestMapType{
+			instance: &TestMapReflectType{},
+			expect: &TestMapReflectType{
 				"time": &frozenTime,
 			},
 			settable: true,
-			bindFn: func(binder *Map[TestMapType, string, encoding.TextUnmarshaler]) {
+			bindFn: func() *Map {
+
+				binder, ok, err := AutoFromReflection(reflect.TypeOf(TestMapReflectType{}))
+				assert.NoError(t, err)
+				assert.Equal(t, ok, true)
 
 				_ = binder.Traverse(func(node schema.Schema) error {
 					b := node.(Bind)
@@ -154,8 +200,10 @@ func TestMap(t *testing.T) {
 				})
 
 				binder.AddValidators(
-					validator.NewMapLength[TestMapType](validator.NewMinimum[int](1, true)),
+					validator.NewMapLength[TestMapReflectType](validator.NewMinimum[int](1, true)),
 				)
+
+				return binder.(*Map)
 			},
 			source: func() container.GetAny {
 
@@ -171,13 +219,17 @@ func TestMap(t *testing.T) {
 		},
 		{
 			name:     "validator invalid",
-			isSet:    false,
-			instance: &TestMapType{},
-			expect: &TestMapType{
+			isSet:    true,
+			instance: &TestMapReflectType{},
+			expect: &TestMapReflectType{
 				"time": &frozenTime,
 			},
 			settable: true,
-			bindFn: func(binder *Map[TestMapType, string, encoding.TextUnmarshaler]) {
+			bindFn: func() *Map {
+
+				binder, ok, err := AutoFromReflection(reflect.TypeOf(TestMapReflectType{}))
+				assert.NoError(t, err)
+				assert.Equal(t, ok, true)
 
 				_ = binder.Traverse(func(node schema.Schema) error {
 					b := node.(Bind)
@@ -189,22 +241,25 @@ func TestMap(t *testing.T) {
 				})
 
 				binder.AddValidators(
-					validator.NewMapLength[TestMapType, string, encoding.TextUnmarshaler](validator.NewMinimum[int](2, false)),
+					validator.NewMapLength[TestMapReflectType, string, json.Unmarshaler](validator.NewMinimum[int](2, false)),
 				)
+
+				return binder.(*Map)
 			},
-			error: errors2.Errors{
-				errors.NewValidator(
-					validator.NewMapLength[TestMapType, string, encoding.TextUnmarshaler](validator.NewMinimum[int](2, false)),
-					TestMapType{
-						"time": &frozenTime,
-					},
-					errors.NewValidator(
-						validator.NewMinimum[int](2, false),
-						1,
-						nil,
-					),
+			error: errors2.NewValidator(
+				validator.NewMapLength[TestMapReflectType, string, json.Unmarshaler](validator.NewMinimum[int](2, false)),
+				TestMapReflectType{
+					"time": &frozenTime,
+				},
+				//nil,
+				errors2.NewValidator(
+					validator.NewMinimum[int](2, false),
+					1,
+					nil,
+					//nil,
 				),
-			},
+			),
+
 			source: func() container.GetAny {
 
 				bytes, err := json.Marshal(map[string]any{
@@ -220,12 +275,16 @@ func TestMap(t *testing.T) {
 		{
 			name:     "converted",
 			isSet:    true,
-			instance: &TestMapType{},
-			expect: &TestMapType{
+			instance: &TestMapReflectType{},
+			expect: &TestMapReflectType{
 				"time": &frozenTime,
 			},
 			settable: true,
-			bindFn: func(binder *Map[TestMapType, string, encoding.TextUnmarshaler]) {
+			bindFn: func() *Map {
+
+				binder, ok, err := AutoFromReflection(reflect.TypeOf(TestMapReflectType{}))
+				assert.NoError(t, err)
+				assert.Equal(t, ok, true)
 
 				_ = binder.Traverse(func(node schema.Schema) error {
 					b := node.(Bind)
@@ -234,26 +293,26 @@ func TestMap(t *testing.T) {
 						conversion.NewJsonUnmarshaler[*time.Time](function.New[time.Time], json.Marshal),
 					)
 					b.AddConversions(
-						conversion.NewCallback[any, map[string]encoding.TextUnmarshaler](
+						conversion.NewCallback[any, TestMapReflectType](
 							func(value any) bool {
 
 								_, ok := value.(string)
 								return ok
 							},
-							func(value any) (map[string]encoding.TextUnmarshaler, bool) {
+							func(value any) (TestMapReflectType, bool) {
 
 								{
-									result, ok := value.(map[string]encoding.TextUnmarshaler)
+									result, ok := value.(TestMapReflectType)
 									if ok {
-										data := map[string]encoding.TextUnmarshaler(result)
+										data := map[string]json.Unmarshaler(result)
 										return data, true
 									}
 								}
 
 								{
-									result, ok := value.(map[string]encoding.TextUnmarshaler)
+									result, ok := value.(map[string]json.Unmarshaler)
 									if ok {
-										var data TestMapType
+										var data TestMapReflectType
 										data = result
 										return data, true
 									}
@@ -261,13 +320,13 @@ func TestMap(t *testing.T) {
 
 								return nil, false
 							},
-							func(value any, c conversion.CallbackCanConvert) (map[string]encoding.TextUnmarshaler, bool, error) {
+							func(value any, c conversion.CallbackCanConvert) (TestMapReflectType, bool, error) {
 								_, ok := value.(string)
 								if !ok {
-									return map[string]encoding.TextUnmarshaler{}, false, nil
+									return TestMapReflectType{}, false, nil
 								}
 
-								times := map[string]encoding.TextUnmarshaler{}
+								times := TestMapReflectType{}
 								parts := strings.SplitN(value.(string), ":", 2)
 								result, err := time.Parse(time.RFC3339, parts[1])
 								if err != nil {
@@ -281,6 +340,8 @@ func TestMap(t *testing.T) {
 					)
 					return nil
 				})
+
+				return binder.(*Map)
 			},
 			source: func() container.GetAny {
 
@@ -300,21 +361,7 @@ func TestMap(t *testing.T) {
 
 			t.Parallel()
 
-			binder, ok, err := AutoFromReflection(reflect.TypeOf(TestMapType{}))
-			assert.NoError(t, err)
-			assert.Equal(t, ok, true)
-
-			err = binder.Traverse(
-				Options(
-					OptionTagKey([]string{"json"}),
-					OptionConversion(conversion.Json()...),
-				),
-			)
-			assert.NoError(t, err)
-
-			if testCase.bindFn != nil {
-				testCase.bindFn(binder.(*Map[TestMapType, string, encoding.TextUnmarshaler]))
-			}
+			binder := testCase.bindFn()
 
 			settable := binder.IsSettable(testCase.instance)
 			assert.Equal(t, testCase.settable, settable)
@@ -322,9 +369,9 @@ func TestMap(t *testing.T) {
 				return
 			}
 
-			ok, err = binder.SetAny(testCase.instance, testCase.source)
+			ok, err := binder.Set(testCase.instance, testCase.source)
 
-			if testCase.error != nil {
+			if err != nil {
 
 				assert.Equal(t, testCase.isSet, ok)
 				assert.Equal(t, testCase.error, err)
@@ -335,6 +382,22 @@ func TestMap(t *testing.T) {
 				assert.NoError(t, err)
 
 				assert.Equal(t, testCase.instance, testCase.expect)
+			}
+
+			if err == nil {
+
+				err = binder.Validate(testCase.instance)
+
+				if err != nil {
+
+					assert.Equal(t, testCase.isSet, ok)
+					assert.Equal(t, testCase.error, err)
+				}
+
+				if testCase.error != nil {
+
+					assert.Error(t, err)
+				}
 			}
 
 		})

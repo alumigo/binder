@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"reflect"
+	"strings"
 	"testing"
 	"time"
 
@@ -12,12 +13,13 @@ import (
 	"github.com/alumigo/function"
 	"github.com/alumigo/http_server/data"
 	"github.com/alumigo/schema"
-
 	"github.com/alumigo/validator"
 	"github.com/stretchr/testify/assert"
 )
 
-func TestInterfaceReflect(t *testing.T) {
+type TestArrayReflectStruct [5]json.Unmarshaler
+
+func TestArrayReflect(t *testing.T) {
 
 	frozenTime := time.Date(2020, time.January, 1, 2, 3, 4, 0, time.UTC)
 
@@ -26,7 +28,7 @@ func TestInterfaceReflect(t *testing.T) {
 	testCases := []struct {
 		name     string
 		error    error
-		bindFn   func(p *InterfaceReflect)
+		bindFn   func(*Array)
 		instance any
 		expect   any
 		source   container.GetAny
@@ -34,32 +36,43 @@ func TestInterfaceReflect(t *testing.T) {
 		settable bool
 	}{
 		{
-			name:  "direct",
-			isSet: true,
-			instance: func() *json.Unmarshaler {
-				var val json.Unmarshaler
-				return &val
-			}(),
-			expect:   &frozenTime,
+			name:     "direct",
+			isSet:    true,
+			instance: &TestArrayReflectStruct{},
+			expect: &TestArrayReflectStruct{
+				&frozenTime,
+				&frozenTime,
+				&frozenTime,
+				&frozenTime,
+				&frozenTime,
+			},
 			settable: true,
-			bindFn: func(binder *InterfaceReflect) {
+			bindFn: func(binder *Array) {
 
+				_ = binder.Traverse(func(node schema.Schema) error {
+					return nil
+				})
 			},
 			source: func() container.GetAny {
 
-				return container.NewValue(&frozenTime)
+				return container.NewValue(TestArrayReflectStruct{
+					&frozenTime,
+					&frozenTime,
+					&frozenTime,
+					&frozenTime,
+					&frozenTime,
+				})
 			}(),
 		},
 		{
-			name:  "json",
-			isSet: true,
-			instance: func() (_ *json.Unmarshaler) {
-				var val json.Unmarshaler
-				return &val
-			}(),
-			expect:   &frozenTime,
+			name:     "json",
+			isSet:    true,
+			instance: &TestArrayReflectStruct{},
+			expect: &TestArrayReflectStruct{
+				&frozenTime,
+			},
 			settable: true,
-			bindFn: func(binder *InterfaceReflect) {
+			bindFn: func(binder *Array) {
 
 				_ = binder.Traverse(func(node schema.Schema) error {
 					b := node.(Bind)
@@ -70,37 +83,6 @@ func TestInterfaceReflect(t *testing.T) {
 					return nil
 				})
 			},
-			source: func() container.GetAny {
-
-				bytes, err := json.Marshal(frozenTime.Format(time.RFC3339))
-				assert.NoError(t, err)
-
-				result, err := data.NewJsonDefault(bytes)
-				assert.NoError(t, err)
-				return result
-			}(),
-		},
-		{
-			name:  "invalid json",
-			isSet: false,
-			instance: func() (_ *json.Unmarshaler) {
-				var val json.Unmarshaler
-				return &val
-			}(),
-
-			settable: true,
-			bindFn: func(binder *InterfaceReflect) {
-
-				_ = binder.Traverse(func(node schema.Schema) error {
-					b := node.(Bind)
-					b.AddConversions(
-						conversion.NewPointerDereference[any, time.Time](conversion.NewJsonUnmarshaler[*time.Time](function.New[time.Time], json.Marshal)),
-						conversion.NewJsonUnmarshaler[*time.Time](function.New[time.Time], json.Marshal),
-					)
-					return nil
-				})
-			},
-			error: errors.New("Time.UnmarshalJSON: input is not a JSON string"),
 			source: func() container.GetAny {
 
 				bytes, err := json.Marshal([]any{
@@ -114,54 +96,14 @@ func TestInterfaceReflect(t *testing.T) {
 			}(),
 		},
 		{
-			name:  "empty",
-			isSet: false,
-			instance: func() (_ *json.Unmarshaler) {
-				var val json.Unmarshaler
-				return &val
-			}(),
-			settable: true,
-			bindFn: func(binder *InterfaceReflect) {
-
-				_ = binder.Traverse(func(node schema.Schema) error {
-					b := node.(Bind)
-					b.AddConversions(
-						conversion.NewPointerDereference[any, time.Time](conversion.NewJsonUnmarshaler[*time.Time](function.New[time.Time], json.Marshal)),
-						conversion.NewJsonUnmarshaler[*time.Time](function.New[time.Time], json.Marshal),
-					)
-					return nil
-				})
+			name:     "invalid json",
+			isSet:    false,
+			instance: &TestArrayReflectStruct{},
+			expect:   &TestArrayReflectStruct{
+				//&frozenTime,
 			},
-			error: errors.New("Time.UnmarshalJSON: input is not a JSON string"),
-			source: func() container.GetAny {
-
-				bytes, err := json.Marshal(struct{}{})
-				assert.NoError(t, err)
-
-				result, err := data.NewJsonDefault(bytes)
-				assert.NoError(t, err)
-				return result
-			}(),
-		},
-		{
-			name:  "not settable",
-			isSet: true,
-			instance: func() (_ json.Unmarshaler) {
-				var val json.Unmarshaler
-				return val
-			}(),
-			settable: false,
-		},
-		{
-			name:  "validator valid",
-			isSet: true,
-			instance: func() (_ *json.Unmarshaler) {
-				var val json.Unmarshaler
-				return &val
-			}(),
-			expect:   &frozenTime,
 			settable: true,
-			bindFn: func(binder *InterfaceReflect) {
+			bindFn: func(binder *Array) {
 
 				_ = binder.Traverse(func(node schema.Schema) error {
 					b := node.(Bind)
@@ -171,10 +113,6 @@ func TestInterfaceReflect(t *testing.T) {
 					)
 					return nil
 				})
-
-				binder.AddValidators(
-					validator.NewNotNil[time.Time](),
-				)
 			},
 			source: func() container.GetAny {
 
@@ -187,15 +125,47 @@ func TestInterfaceReflect(t *testing.T) {
 			}(),
 		},
 		{
-			name:  "validator invalid",
-			isSet: false,
-			instance: func() (_ *json.Unmarshaler) {
-				var val json.Unmarshaler
-				return &val
-			}(),
-			expect:   &frozenTime,
+			name:     "empty",
+			isSet:    false,
+			instance: &TestArrayReflectStruct{},
+			expect:   &TestArrayReflectStruct{},
 			settable: true,
-			bindFn: func(binder *InterfaceReflect) {
+			bindFn: func(binder *Array) {
+
+				_ = binder.Traverse(func(node schema.Schema) error {
+					b := node.(Bind)
+					b.AddConversions(
+						conversion.NewPointerDereference[any, time.Time](conversion.NewJsonUnmarshaler[*time.Time](function.New[time.Time], json.Marshal)),
+						conversion.NewJsonUnmarshaler[*time.Time](function.New[time.Time], json.Marshal),
+					)
+					return nil
+				})
+			},
+			source: func() container.GetAny {
+
+				bytes, err := json.Marshal([]any{})
+				assert.NoError(t, err)
+
+				result, err := data.NewJsonDefault(bytes)
+				assert.NoError(t, err)
+				return result
+			}(),
+		},
+		{
+			name:     "not settable",
+			isSet:    true,
+			instance: TestArrayReflectStruct{},
+			settable: false,
+		},
+		{
+			name:     "validator valid",
+			isSet:    true,
+			instance: &TestArrayReflectStruct{},
+			expect: &TestArrayReflectStruct{
+				&frozenTime,
+			},
+			settable: true,
+			bindFn: func(binder *Array) {
 
 				_ = binder.Traverse(func(node schema.Schema) error {
 					b := node.(Bind)
@@ -207,18 +177,56 @@ func TestInterfaceReflect(t *testing.T) {
 				})
 
 				binder.AddValidators(
-					validator.NewCallback[json.Unmarshaler](func(t json.Unmarshaler) error {
-
-						return errors.New("intentional error")
+					validator.NewCallback[TestArrayReflectStruct]( /*"validator",*/ func(validator TestArrayReflectStruct) error {
+						return nil
 					}),
 				)
-				return
+			},
+			source: func() container.GetAny {
+
+				bytes, err := json.Marshal([]any{
+					frozenTime.Format(time.RFC3339),
+				})
+				assert.NoError(t, err)
+
+				result, err := data.NewJsonDefault(bytes)
+				assert.NoError(t, err)
+				return result
+			}(),
+		},
+		{
+			name:     "validator invalid",
+			isSet:    true,
+			instance: &TestArrayReflectStruct{},
+			expect: &TestArrayReflectStruct{
+				&frozenTime,
+			},
+			settable: true,
+			bindFn: func(binder *Array) {
+
+				_ = binder.Traverse(func(node schema.Schema) error {
+					b := node.(Bind)
+					b.AddConversions(
+						conversion.NewPointerDereference[any, time.Time](conversion.NewJsonUnmarshaler[*time.Time](function.New[time.Time], json.Marshal)),
+						conversion.NewJsonUnmarshaler[*time.Time](function.New[time.Time], json.Marshal),
+					)
+					return nil
+				})
+
+				binder.AddValidators(
+					validator.NewCallback[TestArrayReflectStruct](func(validator TestArrayReflectStruct) error {
+						return errors.New("intentional error")
+
+					}),
+				)
 			},
 			error: errors.New("intentional error"),
 
 			source: func() container.GetAny {
 
-				bytes, err := json.Marshal(frozenTime.Format(time.RFC3339))
+				bytes, err := json.Marshal([]any{
+					frozenTime.Format(time.RFC3339),
+				})
 				assert.NoError(t, err)
 
 				result, err := data.NewJsonDefault(bytes)
@@ -227,15 +235,14 @@ func TestInterfaceReflect(t *testing.T) {
 			}(),
 		},
 		{
-			name:  "converted",
-			isSet: true,
-			instance: func() (_ *json.Unmarshaler) {
-				var val json.Unmarshaler
-				return &val
-			}(),
-			expect:   &frozenTime,
+			name:     "converted",
+			isSet:    true,
+			instance: &TestArrayReflectStruct{},
+			expect: &TestArrayReflectStruct{
+				&frozenTime,
+			},
 			settable: true,
-			bindFn: func(binder *InterfaceReflect) {
+			bindFn: func(binder *Array) {
 
 				_ = binder.Traverse(func(node schema.Schema) error {
 					b := node.(Bind)
@@ -244,25 +251,29 @@ func TestInterfaceReflect(t *testing.T) {
 						conversion.NewJsonUnmarshaler[*time.Time](function.New[time.Time], json.Marshal),
 					)
 					b.AddConversions(
-						conversion.NewCallback[any, json.Unmarshaler](
+						conversion.NewCallback[any, TestArrayReflectStruct](
 							func(value any) bool {
 
 								_, ok := value.(string)
 								return ok
 							},
 							nil,
-							func(value any, c conversion.CallbackCanConvert) (json.Unmarshaler, bool, error) {
-								str, ok := value.(string)
+							func(value any, c conversion.CallbackCanConvert) (TestArrayReflectStruct, bool, error) {
+								_, ok := value.(string)
 								if !ok {
-									return nil, false, nil
+									return TestArrayReflectStruct{}, false, nil
 								}
 
-								times, err := time.Parse(time.RFC3339, str)
-								if err != nil {
-									return nil, false, err
+								times := TestArrayReflectStruct{}
+								for i, part := range strings.Split(value.(string), ",") {
+									result, err := time.Parse(time.RFC3339, part)
+									if err != nil {
+										return TestArrayReflectStruct{}, false, err
+									}
+									times[i] = &result
 								}
 
-								return &times, true, nil
+								return times, true, nil
 							},
 						),
 					)
@@ -287,8 +298,7 @@ func TestInterfaceReflect(t *testing.T) {
 
 			t.Parallel()
 
-			var val *json.Unmarshaler
-			binder, ok, err := AutoFromReflection(reflect.TypeOf(val).Elem())
+			binder, ok, err := AutoFromReflection(reflect.TypeOf(TestArrayReflectStruct{}))
 			assert.NoError(t, err)
 			assert.Equal(t, ok, true)
 
@@ -301,7 +311,7 @@ func TestInterfaceReflect(t *testing.T) {
 			assert.NoError(t, err)
 
 			if testCase.bindFn != nil {
-				testCase.bindFn(binder.(*InterfaceReflect))
+				testCase.bindFn(binder.(*Array))
 			}
 
 			settable := binder.IsSettable(testCase.instance)
@@ -310,14 +320,9 @@ func TestInterfaceReflect(t *testing.T) {
 				return
 			}
 
-			ok = false
-			if testCase.source != nil {
-				ok, err = binder.SetAny(testCase.instance, testCase.source)
-			} else {
-				err = binder.ValidateAny(testCase.instance)
-			}
+			ok, err = binder.Set(testCase.instance, testCase.source)
 
-			if testCase.error != nil {
+			if err != nil {
 
 				assert.Equal(t, testCase.isSet, ok)
 				assert.Equal(t, testCase.error, err)
@@ -327,10 +332,23 @@ func TestInterfaceReflect(t *testing.T) {
 				assert.Equal(t, testCase.isSet, ok)
 				assert.NoError(t, err)
 
-				assert.Equal(t,
-					testCase.expect,
-					reflect.ValueOf(testCase.instance).Elem().Interface(),
-				)
+				assert.Equal(t, testCase.instance, testCase.expect)
+			}
+
+			if err == nil {
+
+				err = binder.Validate(testCase.instance)
+
+				if err != nil {
+
+					assert.Equal(t, testCase.isSet, ok)
+					assert.Equal(t, testCase.error, err)
+				}
+
+				if testCase.error != nil {
+
+					assert.Error(t, err)
+				}
 			}
 
 		})

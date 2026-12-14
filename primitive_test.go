@@ -5,19 +5,37 @@ import (
 	"reflect"
 	"testing"
 
+	"github.com/alumigo/binder/addressable"
 	"github.com/alumigo/container"
 	"github.com/alumigo/conversion"
 	errors2 "github.com/alumigo/errors"
 	"github.com/alumigo/function"
 	"github.com/alumigo/http_server/data"
-
 	"github.com/alumigo/validator"
 	"github.com/alumigo/validator/errors"
 	"github.com/samber/lo"
 	"github.com/stretchr/testify/assert"
 )
 
-func TestPrimitive(t *testing.T) {
+type TestNamedString string
+
+type TestPrimitiveInStruct struct {
+	Children TestPrimitiveInStructChildren
+}
+type TestPrimitiveInStructChildren struct {
+	Primitive TestNamedString
+}
+
+func (this *TestPrimitiveInStructChildren) EmbeddedConversion(any) ([]addressable.Conversion, error) {
+
+	return []addressable.Conversion{
+		addressable.NewConversion[TestNamedString](&this.Primitive,
+			conversion.NewWrapAnySource[string, TestNamedString](conversion.NewStringApproximate[TestNamedString]()),
+		),
+	}, nil
+}
+
+func TestPrimitiveString(t *testing.T) {
 
 	t.Parallel()
 
@@ -32,21 +50,97 @@ func TestPrimitive(t *testing.T) {
 		settable bool
 	}{
 		{
-			name:     "success string",
+			name:     "success named direct",
 			isSet:    true,
-			instance: lo.ToPtr(""),
-			expect:   lo.ToPtr("a"),
+			instance: new(TestNamedString("")),
+			expect:   new(TestNamedString("a")),
 			settable: true,
 			bindFn: func() Bind {
 
-				binder, ok, err := AutoFromReflection(reflect.TypeOf(""))
+				binder, ok, err := AutoFromReflection(reflect.TypeOf(TestNamedString("")))
 				assert.NoError(t, err)
 				assert.Equal(t, ok, true)
 
 				return binder
 
 			},
-			source: container.NewValue[string]("a"),
+			source: container.NewValue[TestNamedString]("a"),
+		},
+		{
+			name:     "success named from string",
+			isSet:    true,
+			instance: new(TestNamedString("")),
+			expect:   new(TestNamedString("a")),
+			settable: true,
+			bindFn: func() Bind {
+
+				binder, ok, err := AutoFromReflection(reflect.TypeOf(TestNamedString("")))
+				assert.NoError(t, err)
+				assert.Equal(t, ok, true)
+
+				return binder
+
+			},
+			source: container.NewValue("a"),
+		},
+		{
+			name:     "success converted to string",
+			isSet:    true,
+			instance: new(TestNamedString("")),
+			expect:   new(TestNamedString("1")),
+			settable: true,
+			bindFn: func() Bind {
+
+				binder, ok, err := AutoFromReflection(reflect.TypeOf(TestNamedString("")))
+				assert.NoError(t, err)
+				assert.Equal(t, ok, true)
+
+				err = binder.Traverse(Options(
+					//OptionTagKey([]string{"json"}),
+					OptionConversion(
+						conversion.NewStringFromInteger(),
+						//conversion.NewStringApproximate[TestNamedString](),
+					),
+				))
+
+				return binder
+
+			},
+			source: container.NewValue(1),
+		},
+		{
+			name:     "success field struct",
+			isSet:    true,
+			instance: &TestPrimitiveInStruct{},
+			expect: &TestPrimitiveInStruct{
+				Children: TestPrimitiveInStructChildren{
+					Primitive: "a",
+				},
+			},
+			settable: true,
+			bindFn: func() Bind {
+
+				b, ok, err := AutoFromReflection(reflect.TypeOf(TestPrimitiveInStruct{}))
+				assert.NoError(t, err)
+				assert.Equal(t, ok, true)
+
+				err = b.Traverse(Options(
+					OptionEmbeddedValidator,
+					OptionEmbeddedValidatorStructField,
+					OptionEmbeddedConversion,
+					OptionEmbeddedConversionStructField,
+					//OptionTagKey([]string{"json"}),
+
+				))
+
+				return b
+
+			},
+			source: container.NewMap(map[string]any{
+				"Children": container.NewMap(map[string]any{
+					"Primitive": "a",
+				}),
+			}),
 		},
 		{
 			name:     "success int8 json",
@@ -111,7 +205,7 @@ func TestPrimitive(t *testing.T) {
 			}(),
 		},
 		{
-			name:     "invalid json string",
+			name:     "invalid type",
 			isSet:    false,
 			instance: lo.ToPtr(""),
 			expect:   lo.ToPtr(""),
@@ -198,7 +292,7 @@ func TestPrimitive(t *testing.T) {
 		},
 		{
 			name:     "validator invalid",
-			isSet:    false,
+			isSet:    true,
 			instance: lo.ToPtr(""),
 			expect:   lo.ToPtr("abc"),
 			settable: true,
@@ -229,18 +323,16 @@ func TestPrimitive(t *testing.T) {
 				assert.NoError(t, err)
 				return result
 			}(),
-			error: errors2.Errors{
-				errors.NewValidator(
-					validator.NewStringsLength(validator.NewMinimum[int](5, false)),
-					"abc",
+			error: errors.NewValidator(
+				validator.NewStringsLength(validator.NewMinimum[int](5, false)),
+				"abc",
 
-					errors.NewValidator(
-						validator.NewMinimum[int](5, false),
-						3,
-						nil,
-					),
+				errors.NewValidator(
+					validator.NewMinimum[int](5, false),
+					3,
+					nil,
 				),
-			},
+			),
 		},
 		{
 			name:     "converted",
@@ -294,9 +386,8 @@ func TestPrimitive(t *testing.T) {
 				return
 			}
 
-			ok, err := binder.SetAny(testCase.instance, testCase.source)
-
-			if testCase.error != nil {
+			ok, err := binder.Set(testCase.instance, testCase.source)
+			if err != nil {
 
 				assert.Equal(t, testCase.isSet, ok)
 				assert.Equal(t, testCase.error, err)
@@ -306,7 +397,23 @@ func TestPrimitive(t *testing.T) {
 				assert.Equal(t, testCase.isSet, ok)
 				assert.NoError(t, err)
 
-				assert.Equal(t, testCase.instance, testCase.expect)
+				assert.Equal(t, testCase.expect, testCase.instance)
+			}
+
+			if err == nil {
+
+				err = binder.Validate(testCase.instance)
+
+				if err != nil {
+
+					assert.Equal(t, testCase.isSet, ok)
+					assert.Equal(t, testCase.error, err)
+				}
+
+				if testCase.error != nil {
+
+					assert.Error(t, err)
+				}
 			}
 
 		})

@@ -61,11 +61,11 @@ func TestAllVsNativeJson(t *testing.T) {
 			name:  "all registered",
 			isSet: true,
 			instance: func() any {
-				return &TestStructRegistered{}
+				return &TestStructMain{}
 			},
 			bind: func() Bind {
 
-				Node, ok := schema.NewStruct(reflect.TypeOf(TestStructRegistered{}))
+				Node, ok := schema.NewStruct(reflect.TypeOf(TestStructMain{}))
 				assert.Equal(t, ok, true)
 
 				str, ok, err := AutoFromSchema(Node, OptionRecursive(OptionTagKey([]string{"json"})))
@@ -89,7 +89,7 @@ func TestAllVsNativeJson(t *testing.T) {
 				return result
 			}(),
 			expected: func() any {
-				result := &TestStructRegistered{}
+				result := &TestStructMain{}
 				err := json.Unmarshal(testBasic, result)
 				assert.NoError(t, err)
 				return result
@@ -179,9 +179,9 @@ func TestAllVsNativeJson(t *testing.T) {
 			t.Parallel()
 
 			target := testCase.instance()
-			ok, err := testCase.bind.SetAny(target, testCase.source)
+			ok, err := testCase.bind.Set(target, testCase.source)
 
-			if testCase.error != nil {
+			if err != nil {
 
 				assert.Equal(t, testCase.isSet, ok)
 				assert.Equal(t, testCase.error, err)
@@ -192,6 +192,22 @@ func TestAllVsNativeJson(t *testing.T) {
 				assert.NoError(t, err)
 
 				assert.Equal(t, target, testCase.expected)
+			}
+
+			if err == nil {
+
+				err = testCase.bind.Validate(target)
+
+				if err != nil {
+
+					assert.Equal(t, testCase.isSet, ok)
+					assert.Equal(t, testCase.error, err)
+				}
+
+				if testCase.error != nil {
+
+					assert.Error(t, err)
+				}
 			}
 
 		})

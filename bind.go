@@ -23,12 +23,6 @@ type StructBind interface {
 	FieldBinder(int) Field
 }
 
-type BindType[T any] interface {
-	Bind
-	Set(*T, container.GetAny) (bool, error)
-	Validate(T) error
-}
-
 type Field interface {
 	schema.Field
 	ComposeBind
@@ -43,8 +37,8 @@ type ComposeBind interface {
 	AddValidators(...validator.ValidatorAny)
 	AddConversions(...conversion.ConversionAny)
 
-	ValidateAny(any) error
-	SetAny(any, container.GetAny) (bool, error)
+	Validate(any) error
+	Set(any, container.GetAny) (bool, error)
 
 	IsSettable(any) bool
 

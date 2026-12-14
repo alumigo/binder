@@ -2,32 +2,30 @@ package binder
 
 import (
 	"reflect"
+	"slices"
 
 	"github.com/alumigo/container"
+	"github.com/alumigo/conversion"
 	"github.com/alumigo/errors"
 	"github.com/alumigo/schema"
+	"github.com/gookit/goutil/arrutil"
 )
 
-type Interface[T any] struct {
+type Interface struct {
 	*schema.Interface
 
-	ComposeIsSettableType[T]
-	ComposeConversion[T]
-	ComposeValidator[T]
+	conversions conversion.ConversionsAny
+	ComposeValidatorAny
 }
 
-func NewInterface[T any](n schema.Schema) (Bind, bool, error) {
+func NewInterface(n schema.Schema) (Bind, bool, error) {
 
 	asserted, ok := n.(*schema.Interface)
 	if !ok {
 		return nil, false, nil
 	}
 
-	if reflect.TypeFor[T]() != asserted.Type() {
-		return nil, false, nil
-	}
-
-	result := &Interface[T]{
+	result := &Interface{
 		Interface: asserted,
 	}
 	result.Interface.ComposeTraverseSelf.Schema = result
@@ -35,51 +33,64 @@ func NewInterface[T any](n schema.Schema) (Bind, bool, error) {
 	return result, true, nil
 }
 
-func (this *Interface[T]) Option(options ...schema.Traverser) error {
+func (this *Interface) AddConversions(conversions ...conversion.ConversionAny) {
 
-	return schema.Traversers(options).Traverse(this)
+	this.conversions.AddAny(conversions...)
+	this.conversions = slices.Clip(arrutil.Filter(this.conversions, func(v conversion.ConversionAny) bool {
+
+		Type := reflect.TypeOf(v.ZeroTargetAny())
+
+		if Type == nil {
+			Type = reflect.TypeOf(new(v.ZeroTargetAny()))
+		}
+
+		return this.Interface.Implement(Type)
+	}))
 }
 
-func (this *Interface[T]) OptionRecursive(options ...schema.Traverser) error {
+func (this *Interface) Set(target any, source container.GetAny) (ok bool, err error) {
 
-	return this.Option(options...)
+	value := source.GetAny()
 
-}
+	if len(this.conversions) > 0 {
+		var converted any
 
-func (this *Interface[T]) ConcreteNode() schema.Schema {
-
-	return this
-}
-
-func (this *Interface[T]) Set(rv *T, value container.GetAny) (bool, error) {
-
-	rawValue := value.GetAny()
-	result, ok := rawValue.(T)
-
-	var err error
-	if !ok {
-		result, ok, err = this.Conversion.Convert(value.GetAny())
+		converted, ok, err = this.conversions.ConvertAny(value)
 		if err != nil {
 			return false, err
 		}
+
+		//valueRV = reflect.ValueOf(converted)
+		value = converted
 	}
+
+	valueRV := reflect.ValueOf(value)
+	valueRT := valueRV.Type()
+
+	ok = this.Interface.Implement(valueRT)
 
 	if !ok {
-		return false, errors.NewType(this.Type(), reflect.TypeOf(rawValue))
+		return false, errors.NewType(this.Type(), valueRT)
 	}
 
-	err = this.Validator.Validate(result)
-	if err != nil {
-		return false, err
-	}
-
-	*rv = result
+	reflect.ValueOf(target).Elem().Set(valueRV)
 
 	return true, nil
+}
+
+func (this *Interface) Validate(target any) (err error) {
+
+	return this.ValidateAny(reflect.ValueOf(target).Elem().Interface())
 
 }
 
-func (this *Interface[T]) SetAny(rv any, value container.GetAny) (bool, error) {
+func (this *Interface) IsSettable(value any) (ok bool) {
 
-	return this.Set(rv.(*T), value)
+	return reflect.TypeOf(value) == reflect.PointerTo(this.Interface.Type())
+
+}
+
+func (this *Interface) ConcreteNode() schema.Schema {
+
+	return this
 }

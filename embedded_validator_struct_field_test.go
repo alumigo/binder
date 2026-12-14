@@ -87,22 +87,22 @@ func TestValidatorStructField(t *testing.T) {
 		},
 		{
 			name:  "invalid",
-			isSet: false,
+			isSet: true,
+			expect: &TestValidatorStructFieldStruct{
+				Primitive: "abcd",
+				Slice:     []int{1, 2, 3, 4, 5, 6},
+			},
 			source: map[string]any{
 				"primitive": "abcd",
 				"slice":     []int{1, 2, 3, 4, 5, 6},
 			},
 			error: errors.Map{
-				"primitive": errors.Errors{
-					errors2.NewValidator(validator.NewStringsLength(validator.NewMinimum(5, true)), "abcd",
-						errors2.NewValidator(validator.NewMinimum(5, true), 4, nil),
-					),
-				},
-				"slice": errors.Errors{
-					errors2.NewValidator(validator.NewSliceLength[[]int](validator.NewMaximum(5, true)), []int{1, 2, 3, 4, 5, 6},
-						errors2.NewValidator(validator.NewMaximum(5, true), 6, nil),
-					),
-				},
+				"primitive": errors2.NewValidator(validator.NewStringsLength(validator.NewMinimum(5, true)), "abcd",
+					errors2.NewValidator(validator.NewMinimum(5, true), 4, nil),
+				),
+				"slice": errors2.NewValidator(validator.NewSliceLength[[]int](validator.NewMaximum(5, true)), []int{1, 2, 3, 4, 5, 6},
+					errors2.NewValidator(validator.NewMaximum(5, true), 6, nil),
+				),
 			},
 		},
 	}
@@ -121,10 +121,8 @@ func TestValidatorStructField(t *testing.T) {
 
 			target := &TestValidatorStructFieldStruct{}
 
-			ok, err := bind.SetAny(target, source)
-
+			ok, err := bind.Set(target, source)
 			assert.Equal(t, testCase.isSet, ok)
-
 			if err != nil {
 
 				assert.Equal(t, testCase.error, err)
@@ -134,6 +132,22 @@ func TestValidatorStructField(t *testing.T) {
 				assert.NoError(t, err)
 
 				assert.Equal(t, target, testCase.expect)
+			}
+
+			if err == nil {
+
+				err = bind.Validate(target)
+
+				if err != nil {
+
+					assert.Equal(t, testCase.isSet, ok)
+					assert.Equal(t, testCase.error, err)
+				}
+
+				if testCase.error != nil {
+
+					assert.Error(t, err)
+				}
 			}
 
 		})

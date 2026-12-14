@@ -115,7 +115,7 @@ func TestConversion(t *testing.T) {
 
 			target := &TestConversionStruct{}
 
-			ok, err := bind.SetAny(target, source)
+			ok, err := bind.Set(target, source)
 
 			assert.Equal(t, testCase.isSet, ok)
 

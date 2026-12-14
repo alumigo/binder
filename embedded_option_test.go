@@ -117,7 +117,7 @@ func TestOption(t *testing.T) {
 
 			target := &TestOptionStruct{}
 
-			ok, err := bind.SetAny(target, source)
+			ok, err := bind.Set(target, source)
 
 			assert.Equal(t, testCase.isSet, ok)
 

@@ -1,6 +1,7 @@
 package binder
 
 import (
+	"reflect"
 	"slices"
 
 	"github.com/alumigo/container"
@@ -32,13 +33,13 @@ func NewAny(n schema.Schema) (Bind, bool, error) {
 
 }
 
-func (this *Any) ValidateAny(target any) error {
+func (this *Any) Validate(target any) error {
 
 	if len(this.Validator) == 0 {
 		return nil
 	}
 
-	return this.Validator.ValidateAny(target)
+	return this.Validator.ValidateAny(reflect.ValueOf(target).Elem().Interface())
 }
 
 func (this *Any) AddConversions(conversions ...conversion.ConversionAny) {
@@ -50,31 +51,29 @@ func (this *Any) AddConversions(conversions ...conversion.ConversionAny) {
 	}))
 }
 
-func (this *Any) Set(rv *any, value container.GetAny) (bool, error) {
+func (this *Any) SetPointer(target *any, value container.GetAny) (bool, error) {
 
 	result := value.GetAny()
 
-	converted, ok, err := this.conversions.ConvertAny(result)
-	if err != nil {
-		return false, err
-	}
-	if ok {
-		result = converted
+	if len(this.conversions) > 0 {
+
+		converted, ok, err := this.conversions.ConvertAny(result)
+		if err != nil {
+			return false, err
+		}
+		if ok {
+			result = converted
+		}
 	}
 
-	err = this.ValidateAny(result)
-	if err != nil {
-		return false, err
-	}
-
-	*rv = result
+	*target = result
 	return true, nil
 
 }
 
-func (this *Any) SetAny(rv any, value container.GetAny) (bool, error) {
+func (this *Any) Set(rv any, value container.GetAny) (bool, error) {
 
-	return this.Set(rv.(*any), value)
+	return this.SetPointer(rv.(*any), value)
 }
 
 func (this *Any) ConcreteNode() schema.Schema {

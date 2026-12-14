@@ -122,7 +122,7 @@ func TestAny(t *testing.T) {
 		},
 		{
 			name:  "validator invalid",
-			isSet: false,
+			isSet: true,
 			instance: func() any {
 				var a any
 				return &a
@@ -233,9 +233,9 @@ func TestAny(t *testing.T) {
 				return
 			}
 
-			ok, err = binder.SetAny(testCase.instance, testCase.source)
+			ok, err = binder.Set(testCase.instance, testCase.source)
 
-			if testCase.error != nil {
+			if err != nil {
 
 				assert.Equal(t, testCase.isSet, ok)
 				assert.Equal(t, testCase.error, err)
@@ -246,6 +246,22 @@ func TestAny(t *testing.T) {
 				assert.NoError(t, err)
 
 				assert.Equal(t, reflect.ValueOf(testCase.instance).Elem().Interface(), testCase.expect)
+			}
+
+			if err == nil {
+
+				err = binder.Validate(testCase.instance)
+
+				if err != nil {
+
+					assert.Equal(t, testCase.isSet, ok)
+					assert.Equal(t, testCase.error, err)
+				}
+
+				if testCase.error != nil {
+
+					assert.Error(t, err)
+				}
 			}
 
 		})

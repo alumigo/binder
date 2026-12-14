@@ -21,7 +21,7 @@ var (
 
 func BindFactoryBenchmark() Bind {
 	once.Do(func() {
-		N, ok := schema.NewStruct(reflect.TypeOf(TestStructRegistered{}))
+		N, ok := schema.NewStruct(reflect.TypeOf(TestStructMain{}))
 		if !ok {
 			panic("failed to construct StructRegisteredTest")
 		}
@@ -61,9 +61,9 @@ func BenchmarkBind(b *testing.B) {
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {
 
-		instance := &TestStructRegistered{}
+		instance := &TestStructMain{}
 		src, _ := data.NewJsonDefault(testBasic)
-		_, _ = benchStr.SetAny(instance, src)
+		_, _ = benchStr.Set(instance, src)
 	}
 	b.StopTimer()
 	b.ReportMetric(float64(b.N)/(float64(b.Elapsed())/float64(time.Second)), "iter/sec")
@@ -79,8 +79,8 @@ func BenchmarkBindStaticJson(b *testing.B) {
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {
 
-		instance := &TestStructRegistered{}
-		_, _ = benchStr.SetAny(instance, src)
+		instance := &TestStructMain{}
+		_, _ = benchStr.Set(instance, src)
 	}
 	b.StopTimer()
 	b.ReportMetric(float64(b.N)/(float64(b.Elapsed())/float64(time.Second)), "iter/sec")
@@ -93,7 +93,7 @@ func BenchmarkNative(b *testing.B) {
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {
 
-		instance := &TestStructRegistered{}
+		instance := &TestStructMain{}
 		_ = json.Unmarshal(testBasic, instance)
 
 	}
@@ -108,7 +108,7 @@ func BenchmarkSonic(b *testing.B) {
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {
 
-		instance := &TestStructRegistered{}
+		instance := &TestStructMain{}
 		_ = sonic.Unmarshal(testBasic, instance)
 
 	}

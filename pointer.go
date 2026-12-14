@@ -1,46 +1,50 @@
 package binder
 
 import (
+	"reflect"
+	"slices"
+
 	"github.com/alumigo/container"
+	"github.com/alumigo/conversion"
+	"github.com/alumigo/errors"
 	"github.com/alumigo/schema"
 )
 
-type Pointer[T any] struct {
+type Pointer struct {
 	*schema.Pointer
-	item BindType[T]
+	item Bind
 
-	ComposeConversion[*T]
-	ComposeValidator[*T]
-	ComposeIsSettableType[*T]
+	conversions conversion.ConversionsAny
+	ComposeValidatorAny
 }
 
-func NewPointer[T any](n schema.Schema) (Bind, bool, error) {
+func NewPointer(n schema.Schema) (Bind, bool, error) {
 
-	pointer, ok := n.(*schema.Pointer)
+	asserted, ok := n.(*schema.Pointer)
 	if !ok {
 		return nil, false, nil
 	}
 
-	bind, ok1, err := autoResolve(pointer.Element())
+	bind, ok1, err := autoResolve(asserted.Element())
 	if !ok1 || err != nil {
 		return nil, ok1, err
 	}
 
-	assert, ok := bind.(BindType[T])
-	if !ok {
-		return nil, false, nil
-	}
-
-	result := &Pointer[T]{
-		Pointer: pointer,
-		item:    assert,
+	result := &Pointer{
+		Pointer: asserted,
+		item:    bind,
 	}
 
 	return result, true, nil
 
 }
 
-func (this *Pointer[T]) Traverse(fn schema.Traverser) error {
+func (this *Pointer) Element() schema.Schema {
+
+	return this.item
+}
+
+func (this *Pointer) Traverse(fn schema.Traverser) error {
 
 	err := fn(this)
 	if err != nil {
@@ -51,86 +55,88 @@ func (this *Pointer[T]) Traverse(fn schema.Traverser) error {
 
 }
 
-func (this *Pointer[T]) extractNonNil(target **T) *T {
+func (this *Pointer) AddConversions(conversions ...conversion.ConversionAny) {
 
-	data := *target
+	this.conversions.AddAny(conversions...)
+	this.conversions = slices.Clip(conversion.FilterResultFromValue(this.conversions, this.Create(), nil))
+}
 
-	if data == nil {
-		return new(T)
+func (this *Pointer) extractNonNil(target reflect.Value) reflect.Value {
+
+	data := target.Elem()
+
+	if data.IsNil() {
+		return reflect.New(this.item.Type())
 	}
 
 	return data
 }
 
-func (this *Pointer[T]) setConversion(target **T, value container.GetAny) (bool, error) {
+func (this *Pointer) setConverted(target reflect.Value, value container.GetAny) (bool, error) {
 
-	result, ok, err := this.Conversion.Convert(value.GetAny())
-	if !ok || err != nil {
-		return ok, err
-	}
-	//if !ok {
-	//
-	//	// fall back to iterator
-	//	return this.setElement(target, value)
-	//}
-
-	*target = result
-
-	return true, nil
-}
-
-func (this *Pointer[T]) setElement(target **T, value container.GetAny) (bool, error) {
-
-	data := this.extractNonNil(target)
-
-	ok, err := this.item.Set(data, value)
+	result, ok, err := this.conversions.ConvertAny(value.GetAny())
 	if !ok || err != nil {
 		return ok, err
 	}
 
-	*target = data
-	return true, nil
+	target.Elem().Set(reflect.ValueOf(result))
 
+	return true, nil
 }
 
-func (this *Pointer[T]) Set(target **T, value container.GetAny) (ok bool, err error) {
+func (this *Pointer) ConcreteNode() schema.Schema {
 
-	if value.GetAny() != nil {
+	return this.item
+}
 
-		ok, err = this.setElement(target, value)
-		if err != nil {
-			return ok, err
-		}
+func (this *Pointer) setItem(targetRv reflect.Value, value container.GetAny) (bool, error) {
 
-		if !ok && len(this.Conversion) > 0 {
+	rv := this.extractNonNil(targetRv)
 
-			ok, err = this.setConversion(target, value)
-			if err != nil {
-				return ok, err
-			}
-		}
-	}
-
-	err = this.Validator.Validate(*target)
+	ok, err := this.item.Set(rv.Interface(), value)
 	if err != nil {
 		return false, err
 	}
 
-	return ok, err
+	if ok {
+		targetRv.Elem().Set(rv)
+	}
+
+	return ok, nil
 
 }
 
-func (this *Pointer[T]) ConcreteNode() schema.Schema {
+func (this *Pointer) Validate(target any) (err error) {
 
-	return this.item
+	return this.Validator.ValidateAny(reflect.ValueOf(target).Elem().Interface())
 }
 
-func (this *Pointer[T]) Element() schema.Schema {
+func (this *Pointer) Set(target any, container container.GetAny) (ok bool, err error) {
 
-	return this.item
+	targetRV := reflect.ValueOf(target)
+	value := container.GetAny()
+
+	if value == nil {
+		return
+	}
+
+	ok, err = this.setItem(targetRV, container)
+	if ok || err != nil {
+		return
+	}
+
+	if len(this.conversions) > 0 {
+
+		ok, err = this.setConverted(targetRV, container)
+		if ok || err != nil {
+			return
+		}
+	}
+
+	return false, errors.NewType(targetRV.Type().Elem(), reflect.TypeOf(value))
 }
 
-func (this *Pointer[T]) SetAny(rv any, value container.GetAny) (bool, error) {
+func (this *Pointer) IsSettable(value any) (ok bool) {
 
-	return this.Set(rv.(**T), value)
+	return reflect.TypeOf(value) == reflect.PointerTo(this.Pointer.Type())
 }

@@ -1,7 +1,6 @@
 package binder
 
 import (
-	"encoding"
 	"encoding/json"
 	"errors"
 	"reflect"
@@ -19,12 +18,7 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-func init() {
-
-	RegisterFactory(NewPointer[encoding.TextUnmarshaler])
-}
-
-func TestPointer(t *testing.T) {
+func TestPointerReflect(t *testing.T) {
 
 	frozenTime := time.Date(2020, time.January, 1, 2, 3, 4, 0, time.UTC)
 
@@ -33,7 +27,7 @@ func TestPointer(t *testing.T) {
 	testCases := []struct {
 		name     string
 		error    error
-		bindFn   func(*Pointer[encoding.TextUnmarshaler])
+		bind     *Pointer
 		instance any
 		expect   any
 		source   container.GetAny
@@ -41,12 +35,16 @@ func TestPointer(t *testing.T) {
 		settable bool
 	}{
 		{
-			name:     "success",
+			name:     "success interface",
 			isSet:    true,
-			instance: lo.ToPtr(new(encoding.TextUnmarshaler)),
+			instance: lo.ToPtr(new(json.Unmarshaler)),
 			expect:   &frozenTime,
 			settable: true,
-			bindFn: func(binder *Pointer[encoding.TextUnmarshaler]) {
+			bind: func() *Pointer {
+
+				binder, ok, err := AutoFromReflection(reflect.TypeOf(new(json.Unmarshaler)))
+				assert.NoError(t, err)
+				assert.Equal(t, ok, true)
 
 				_ = binder.Traverse(func(node schema.Schema) error {
 					b := node.(Bind)
@@ -56,7 +54,9 @@ func TestPointer(t *testing.T) {
 					)
 					return nil
 				})
-			},
+
+				return binder.(*Pointer)
+			}(),
 			source: func() container.GetAny {
 
 				bytes, err := json.Marshal(frozenTime.Format(time.RFC3339))
@@ -68,12 +68,34 @@ func TestPointer(t *testing.T) {
 			}(),
 		},
 		{
+			name: "success primitive",
+			bind: func() *Pointer {
+
+				s, ok := schema.NewPointer(reflect.TypeOf(lo.ToPtr(true)))
+				assert.Equal(t, ok, true)
+				binder, ok, err := NewPointer(s)
+				assert.NoError(t, err)
+				assert.Equal(t, ok, true)
+
+				return binder.(*Pointer)
+			}(),
+			isSet:    true,
+			instance: lo.ToPtr(lo.ToPtr(true)),
+			expect:   (true),
+			settable: true,
+			source:   container.NewValue[any]((true)),
+		},
+		{
 			name:     "empty",
 			isSet:    false,
-			instance: lo.ToPtr(new(encoding.TextUnmarshaler)),
+			instance: lo.ToPtr(new(json.Unmarshaler)),
 			expect:   nil,
 			settable: true,
-			bindFn: func(binder *Pointer[encoding.TextUnmarshaler]) {
+			bind: func() *Pointer {
+
+				binder, ok, err := AutoFromReflection(reflect.TypeOf(new(json.Unmarshaler)))
+				assert.NoError(t, err)
+				assert.Equal(t, ok, true)
 
 				_ = binder.Traverse(func(node schema.Schema) error {
 					b := node.(Bind)
@@ -83,21 +105,53 @@ func TestPointer(t *testing.T) {
 					)
 					return nil
 				})
-			},
+
+				return binder.(*Pointer)
+			}(),
 		},
 		{
-			name:     "not settable",
+			name: "nil",
+			bind: func() *Pointer {
+
+				s, ok := schema.NewPointer(reflect.TypeOf(lo.ToPtr(true)))
+				assert.Equal(t, ok, true)
+				binder, ok, err := NewPointer(s)
+				assert.NoError(t, err)
+				assert.Equal(t, ok, true)
+
+				return binder.(*Pointer)
+			}(),
+			isSet:    false,
+			instance: lo.ToPtr(lo.ToPtr(true)),
+			expect:   (true),
+			settable: true,
+			source:   container.NewValue[any]((nil)),
+		},
+		{
+			name: "not settable",
+			bind: func() *Pointer {
+
+				binder, ok, err := AutoFromReflection(reflect.TypeOf(new(json.Unmarshaler)))
+				assert.NoError(t, err)
+				assert.Equal(t, ok, true)
+
+				return binder.(*Pointer)
+			}(),
 			isSet:    true,
-			instance: new(encoding.TextUnmarshaler),
+			instance: new(json.Unmarshaler),
 			settable: false,
 		},
 		{
 			name:     "validator valid",
 			isSet:    true,
-			instance: lo.ToPtr(new(encoding.TextUnmarshaler)),
+			instance: lo.ToPtr(new(json.Unmarshaler)),
 			expect:   &frozenTime,
 			settable: true,
-			bindFn: func(binder *Pointer[encoding.TextUnmarshaler]) {
+			bind: func() *Pointer {
+
+				binder, ok, err := AutoFromReflection(reflect.TypeOf(new(json.Unmarshaler)))
+				assert.NoError(t, err)
+				assert.Equal(t, ok, true)
 
 				_ = binder.Traverse(func(node schema.Schema) error {
 					b := node.(Bind)
@@ -111,7 +165,8 @@ func TestPointer(t *testing.T) {
 				binder.AddValidators(
 					validator.NewNotNil[time.Time](),
 				)
-			},
+				return binder.(*Pointer)
+			}(),
 			source: func() container.GetAny {
 
 				bytes, err := json.Marshal(frozenTime.Format(time.RFC3339))
@@ -125,10 +180,14 @@ func TestPointer(t *testing.T) {
 		{
 			name:     "validator invalid",
 			isSet:    false,
-			instance: lo.ToPtr(new(encoding.TextUnmarshaler)),
+			instance: lo.ToPtr(new(json.Unmarshaler)),
 			expect:   &frozenTime,
 			settable: true,
-			bindFn: func(binder *Pointer[encoding.TextUnmarshaler]) {
+			bind: func() *Pointer {
+
+				binder, ok, err := AutoFromReflection(reflect.TypeOf(new(json.Unmarshaler)))
+				assert.NoError(t, err)
+				assert.Equal(t, ok, true)
 
 				_ = binder.Traverse(func(node schema.Schema) error {
 					b := node.(Bind)
@@ -142,7 +201,8 @@ func TestPointer(t *testing.T) {
 				binder.AddValidators(
 					validator.NewNotNil[time.Time](),
 				)
-			},
+				return binder.(*Pointer)
+			}(),
 			error: errors.New("Time.UnmarshalJSON: input is not a JSON string"),
 			source: func() container.GetAny {
 
@@ -159,10 +219,14 @@ func TestPointer(t *testing.T) {
 		{
 			name:     "converted",
 			isSet:    true,
-			instance: lo.ToPtr(new(encoding.TextUnmarshaler)),
+			instance: lo.ToPtr(new(json.Unmarshaler)),
 			expect:   &frozenTime,
 			settable: true,
-			bindFn: func(binder *Pointer[encoding.TextUnmarshaler]) {
+			bind: func() *Pointer {
+
+				binder, ok, err := AutoFromReflection(reflect.TypeOf(new(json.Unmarshaler)))
+				assert.NoError(t, err)
+				assert.Equal(t, ok, true)
 
 				_ = binder.Traverse(func(node schema.Schema) error {
 					b := node.(Bind)
@@ -171,14 +235,14 @@ func TestPointer(t *testing.T) {
 						conversion.NewJsonUnmarshaler[*time.Time](function.New[time.Time], json.Marshal),
 					)
 					b.AddConversions(
-						conversion.NewCallback[any, *encoding.TextUnmarshaler](
+						conversion.NewCallback[any, *json.Unmarshaler](
 							func(value any) bool {
 
 								_, ok := value.(string)
 								return ok
 							},
 							nil,
-							func(value any, c conversion.CallbackCanConvert) (*encoding.TextUnmarshaler, bool, error) {
+							func(value any, c conversion.CallbackCanConvert) (*json.Unmarshaler, bool, error) {
 								data, ok := value.(string)
 								if !ok {
 									return nil, false, nil
@@ -189,7 +253,7 @@ func TestPointer(t *testing.T) {
 									return nil, false, err
 								}
 
-								var iface encoding.TextUnmarshaler
+								var iface json.Unmarshaler
 								iface = &result
 
 								return &iface, true, nil
@@ -198,7 +262,8 @@ func TestPointer(t *testing.T) {
 					)
 					return nil
 				})
-			},
+				return binder.(*Pointer)
+			}(),
 			source: func() container.GetAny {
 
 				bytes, err := json.Marshal(frozenTime.Format(time.RFC3339))
@@ -217,11 +282,9 @@ func TestPointer(t *testing.T) {
 
 			t.Parallel()
 
-			binder, ok, err := AutoFromReflection(reflect.TypeOf(new(encoding.TextUnmarshaler)))
-			assert.NoError(t, err)
-			assert.Equal(t, ok, true)
+			binder := testCase.bind
 
-			err = binder.Traverse(
+			err := binder.Traverse(
 				Options(
 					OptionTagKey([]string{"json"}),
 					OptionConversion(conversion.Json()...),
@@ -229,19 +292,15 @@ func TestPointer(t *testing.T) {
 			)
 			assert.NoError(t, err)
 
-			if testCase.bindFn != nil {
-				testCase.bindFn(binder.(*Pointer[encoding.TextUnmarshaler]))
-			}
-
 			settable := binder.IsSettable(testCase.instance)
 			assert.Equal(t, testCase.settable, settable)
 			if !settable {
 				return
 			}
 
-			ok = false
+			ok := false
 			if testCase.source != nil {
-				ok, err = binder.SetAny(testCase.instance, testCase.source)
+				ok, err = binder.Set(testCase.instance, testCase.source)
 			} else {
 				err = binder.ValidateAny(testCase.instance)
 			}

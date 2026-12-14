@@ -1,38 +1,23 @@
 package binder
 
 import (
-	"encoding"
+	"encoding/json"
 	"errors"
 	"reflect"
 	"testing"
 	"time"
 
-	"encoding/json"
-
 	"github.com/alumigo/container"
 	"github.com/alumigo/conversion"
-	errors2 "github.com/alumigo/errors"
 	"github.com/alumigo/function"
 	"github.com/alumigo/http_server/data"
+	"github.com/alumigo/schema"
 
 	"github.com/alumigo/validator"
-
-	"github.com/alumigo/schema"
 	"github.com/stretchr/testify/assert"
 )
 
-func TestInterfaceCompatibility(t *testing.T) {
-
-	var _ BindType[encoding.TextUnmarshaler] = &Interface[encoding.TextUnmarshaler]{}
-
-}
-
-func init() {
-
-	RegisterFactory(NewInterface[encoding.TextUnmarshaler])
-}
-
-func TestInterface(t *testing.T) {
+func TestInterfaceReflect(t *testing.T) {
 
 	frozenTime := time.Date(2020, time.January, 1, 2, 3, 4, 0, time.UTC)
 
@@ -41,7 +26,7 @@ func TestInterface(t *testing.T) {
 	testCases := []struct {
 		name     string
 		error    error
-		bindFn   func(p *Interface[encoding.TextUnmarshaler])
+		bindFn   func(p *Interface)
 		instance any
 		expect   any
 		source   container.GetAny
@@ -51,13 +36,13 @@ func TestInterface(t *testing.T) {
 		{
 			name:  "direct",
 			isSet: true,
-			instance: func() (_ *encoding.TextUnmarshaler) {
-				var val encoding.TextUnmarshaler
+			instance: func() *json.Unmarshaler {
+				var val json.Unmarshaler
 				return &val
 			}(),
 			expect:   &frozenTime,
 			settable: true,
-			bindFn: func(binder *Interface[encoding.TextUnmarshaler]) {
+			bindFn: func(binder *Interface) {
 
 			},
 			source: func() container.GetAny {
@@ -68,15 +53,15 @@ func TestInterface(t *testing.T) {
 		{
 			name:  "json",
 			isSet: true,
-			instance: func() (_ *encoding.TextUnmarshaler) {
-				var val encoding.TextUnmarshaler
+			instance: func() (_ *json.Unmarshaler) {
+				var val json.Unmarshaler
 				return &val
 			}(),
 			expect:   &frozenTime,
 			settable: true,
-			bindFn: func(binder *Interface[encoding.TextUnmarshaler]) {
+			bindFn: func(binder *Interface) {
 
-				_ = binder.OptionRecursive(func(node schema.Schema) error {
+				_ = binder.Traverse(func(node schema.Schema) error {
 					b := node.(Bind)
 					b.AddConversions(
 						conversion.NewPointerDereference[any, time.Time](conversion.NewJsonUnmarshaler[*time.Time](function.New[time.Time], json.Marshal)),
@@ -98,15 +83,15 @@ func TestInterface(t *testing.T) {
 		{
 			name:  "invalid json",
 			isSet: false,
-			instance: func() (_ *encoding.TextUnmarshaler) {
-				var val encoding.TextUnmarshaler
+			instance: func() (_ *json.Unmarshaler) {
+				var val json.Unmarshaler
 				return &val
 			}(),
 
 			settable: true,
-			bindFn: func(binder *Interface[encoding.TextUnmarshaler]) {
+			bindFn: func(binder *Interface) {
 
-				_ = binder.OptionRecursive(func(node schema.Schema) error {
+				_ = binder.Traverse(func(node schema.Schema) error {
 					b := node.(Bind)
 					b.AddConversions(
 						conversion.NewPointerDereference[any, time.Time](conversion.NewJsonUnmarshaler[*time.Time](function.New[time.Time], json.Marshal)),
@@ -131,15 +116,14 @@ func TestInterface(t *testing.T) {
 		{
 			name:  "empty",
 			isSet: false,
-			instance: func() (_ *encoding.TextUnmarshaler) {
-				var val encoding.TextUnmarshaler
+			instance: func() (_ *json.Unmarshaler) {
+				var val json.Unmarshaler
 				return &val
 			}(),
-
 			settable: true,
-			bindFn: func(binder *Interface[encoding.TextUnmarshaler]) {
+			bindFn: func(binder *Interface) {
 
-				_ = binder.OptionRecursive(func(node schema.Schema) error {
+				_ = binder.Traverse(func(node schema.Schema) error {
 					b := node.(Bind)
 					b.AddConversions(
 						conversion.NewPointerDereference[any, time.Time](conversion.NewJsonUnmarshaler[*time.Time](function.New[time.Time], json.Marshal)),
@@ -162,8 +146,8 @@ func TestInterface(t *testing.T) {
 		{
 			name:  "not settable",
 			isSet: true,
-			instance: func() (_ encoding.TextUnmarshaler) {
-				var val encoding.TextUnmarshaler
+			instance: func() (_ json.Unmarshaler) {
+				var val json.Unmarshaler
 				return val
 			}(),
 			settable: false,
@@ -171,15 +155,15 @@ func TestInterface(t *testing.T) {
 		{
 			name:  "validator valid",
 			isSet: true,
-			instance: func() (_ *encoding.TextUnmarshaler) {
-				var val encoding.TextUnmarshaler
+			instance: func() (_ *json.Unmarshaler) {
+				var val json.Unmarshaler
 				return &val
 			}(),
 			expect:   &frozenTime,
 			settable: true,
-			bindFn: func(binder *Interface[encoding.TextUnmarshaler]) {
+			bindFn: func(binder *Interface) {
 
-				_ = binder.OptionRecursive(func(node schema.Schema) error {
+				_ = binder.Traverse(func(node schema.Schema) error {
 					b := node.(Bind)
 					b.AddConversions(
 						conversion.NewPointerDereference[any, time.Time](conversion.NewJsonUnmarshaler[*time.Time](function.New[time.Time], json.Marshal)),
@@ -204,16 +188,16 @@ func TestInterface(t *testing.T) {
 		},
 		{
 			name:  "validator invalid",
-			isSet: false,
-			instance: func() (_ *encoding.TextUnmarshaler) {
-				var val encoding.TextUnmarshaler
+			isSet: true,
+			instance: func() (_ *json.Unmarshaler) {
+				var val json.Unmarshaler
 				return &val
 			}(),
 			expect:   &frozenTime,
 			settable: true,
-			bindFn: func(binder *Interface[encoding.TextUnmarshaler]) {
+			bindFn: func(binder *Interface) {
 
-				_ = binder.OptionRecursive(func(node schema.Schema) error {
+				_ = binder.Traverse(func(node schema.Schema) error {
 					b := node.(Bind)
 					b.AddConversions(
 						conversion.NewPointerDereference[any, time.Time](conversion.NewJsonUnmarshaler[*time.Time](function.New[time.Time], json.Marshal)),
@@ -223,16 +207,14 @@ func TestInterface(t *testing.T) {
 				})
 
 				binder.AddValidators(
-
-					validator.NewCallback[encoding.TextUnmarshaler](func(t encoding.TextUnmarshaler) error {
-
+					validator.NewCallback[json.Unmarshaler](func(t json.Unmarshaler) error {
 						return errors.New("intentional error")
 					}),
 				)
+				return
 			},
-			error: errors2.Errors{
-				errors.New("intentional error"),
-			},
+			error: errors.New("intentional error"),
+
 			source: func() container.GetAny {
 
 				bytes, err := json.Marshal(frozenTime.Format(time.RFC3339))
@@ -246,29 +228,29 @@ func TestInterface(t *testing.T) {
 		{
 			name:  "converted",
 			isSet: true,
-			instance: func() (_ *encoding.TextUnmarshaler) {
-				var val encoding.TextUnmarshaler
+			instance: func() (_ *json.Unmarshaler) {
+				var val json.Unmarshaler
 				return &val
 			}(),
 			expect:   &frozenTime,
 			settable: true,
-			bindFn: func(binder *Interface[encoding.TextUnmarshaler]) {
+			bindFn: func(binder *Interface) {
 
-				_ = binder.OptionRecursive(func(node schema.Schema) error {
+				_ = binder.Traverse(func(node schema.Schema) error {
 					b := node.(Bind)
 					b.AddConversions(
 						conversion.NewPointerDereference[any, time.Time](conversion.NewJsonUnmarshaler[*time.Time](function.New[time.Time], json.Marshal)),
 						conversion.NewJsonUnmarshaler[*time.Time](function.New[time.Time], json.Marshal),
 					)
 					b.AddConversions(
-						conversion.NewCallback[any, encoding.TextUnmarshaler](
+						conversion.NewCallback[any, json.Unmarshaler](
 							func(value any) bool {
 
 								_, ok := value.(string)
 								return ok
 							},
 							nil,
-							func(value any, c conversion.CallbackCanConvert) (encoding.TextUnmarshaler, bool, error) {
+							func(value any, c conversion.CallbackCanConvert) (json.Unmarshaler, bool, error) {
 								str, ok := value.(string)
 								if !ok {
 									return nil, false, nil
@@ -304,7 +286,7 @@ func TestInterface(t *testing.T) {
 
 			t.Parallel()
 
-			var val *encoding.TextUnmarshaler
+			var val *json.Unmarshaler
 			binder, ok, err := AutoFromReflection(reflect.TypeOf(val).Elem())
 			assert.NoError(t, err)
 			assert.Equal(t, ok, true)
@@ -318,7 +300,7 @@ func TestInterface(t *testing.T) {
 			assert.NoError(t, err)
 
 			if testCase.bindFn != nil {
-				testCase.bindFn(binder.(*Interface[encoding.TextUnmarshaler]))
+				testCase.bindFn(binder.(*Interface))
 			}
 
 			settable := binder.IsSettable(testCase.instance)
@@ -329,10 +311,12 @@ func TestInterface(t *testing.T) {
 
 			ok = false
 			if testCase.source != nil {
-				ok, err = binder.SetAny(testCase.instance, testCase.source)
+				ok, err = binder.Set(testCase.instance, testCase.source)
+			} else {
+				err = binder.Validate(testCase.instance)
 			}
 
-			if testCase.error != nil {
+			if err != nil {
 
 				assert.Equal(t, testCase.isSet, ok)
 				assert.Equal(t, testCase.error, err)
@@ -346,6 +330,22 @@ func TestInterface(t *testing.T) {
 					testCase.expect,
 					reflect.ValueOf(testCase.instance).Elem().Interface(),
 				)
+			}
+
+			if err == nil {
+
+				err = binder.Validate(testCase.instance)
+
+				if err != nil {
+
+					assert.Equal(t, testCase.isSet, ok)
+					assert.Equal(t, testCase.error, err)
+				}
+
+				if testCase.error != nil {
+
+					assert.Error(t, err)
+				}
 			}
 
 		})

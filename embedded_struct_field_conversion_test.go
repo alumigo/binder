@@ -119,7 +119,7 @@ func TestStructFieldConversion(t *testing.T) {
 
 			target := &StructFieldConversionTest{}
 
-			ok, err := bind.SetAny(target, source)
+			ok, err := bind.Set(target, source)
 
 			assert.Equal(t, testCase.isSet, ok)
 

@@ -1,7 +1,6 @@
 package binder
 
 import (
-	"encoding"
 	"encoding/json"
 	"reflect"
 	"strings"
@@ -10,24 +9,18 @@ import (
 
 	"github.com/alumigo/container"
 	"github.com/alumigo/conversion"
-	errors2 "github.com/alumigo/errors"
 	"github.com/alumigo/function"
 	"github.com/alumigo/http_server/data"
 	"github.com/alumigo/schema"
+
 	"github.com/alumigo/validator"
-	"github.com/alumigo/validator/errors"
+	errors2 "github.com/alumigo/validator/errors"
 	"github.com/stretchr/testify/assert"
 )
 
-type TestSliceType []encoding.TextUnmarshaler
+type TestSliceReflectStruct []json.Unmarshaler
 
-func init() {
-
-	RegisterFactory(NewSlice[TestSliceType, encoding.TextUnmarshaler])
-	RegisterFactory(NewInterface[encoding.TextUnmarshaler])
-}
-
-func TestSlice(t *testing.T) {
+func TestSliceReflect(t *testing.T) {
 
 	frozenTime := time.Date(2020, time.January, 1, 2, 3, 4, 0, time.UTC)
 
@@ -36,7 +29,7 @@ func TestSlice(t *testing.T) {
 	testCases := []struct {
 		name     string
 		error    error
-		bindFn   func(*Slice[TestSliceType, encoding.TextUnmarshaler])
+		bindFn   func(*Slice)
 		instance any
 		expect   any
 		source   container.GetAny
@@ -46,12 +39,12 @@ func TestSlice(t *testing.T) {
 		{
 			name:     "success",
 			isSet:    true,
-			instance: &TestSliceType{},
-			expect: &TestSliceType{
+			instance: &TestSliceReflectStruct{},
+			expect: &TestSliceReflectStruct{
 				&frozenTime,
 			},
 			settable: true,
-			bindFn: func(binder *Slice[TestSliceType, encoding.TextUnmarshaler]) {
+			bindFn: func(binder *Slice) {
 
 				_ = binder.Traverse(func(node schema.Schema) error {
 					b := node.(Bind)
@@ -77,10 +70,10 @@ func TestSlice(t *testing.T) {
 		{
 			name:     "invalid json",
 			isSet:    false,
-			instance: &TestSliceType{},
-			expect:   &TestSliceType{},
+			instance: &TestSliceReflectStruct{},
+			expect:   &TestSliceReflectStruct{},
 			settable: true,
-			bindFn: func(binder *Slice[TestSliceType, encoding.TextUnmarshaler]) {
+			bindFn: func(binder *Slice) {
 
 				_ = binder.Traverse(func(node schema.Schema) error {
 					b := node.(Bind)
@@ -101,22 +94,48 @@ func TestSlice(t *testing.T) {
 				return result
 			}(),
 		},
+		{
+			name:     "empty",
+			isSet:    false,
+			instance: &TestSliceReflectStruct{},
+			expect:   &TestSliceReflectStruct{},
+			settable: true,
+			bindFn: func(binder *Slice) {
 
+				_ = binder.Traverse(func(node schema.Schema) error {
+					b := node.(Bind)
+					b.AddConversions(
+						conversion.NewPointerDereference[any, time.Time](conversion.NewJsonUnmarshaler[*time.Time](function.New[time.Time], json.Marshal)),
+						conversion.NewJsonUnmarshaler[*time.Time](function.New[time.Time], json.Marshal),
+					)
+					return nil
+				})
+			},
+			source: func() container.GetAny {
+
+				bytes, err := json.Marshal([]any{})
+				assert.NoError(t, err)
+
+				result, err := data.NewJsonDefault(bytes)
+				assert.NoError(t, err)
+				return result
+			}(),
+		},
 		{
 			name:     "not settable",
 			isSet:    true,
-			instance: TestSliceType{},
+			instance: TestSliceReflectStruct{},
 			settable: false,
 		},
 		{
 			name:     "validator valid",
 			isSet:    true,
-			instance: &TestSliceType{},
-			expect: &TestSliceType{
+			instance: &TestSliceReflectStruct{},
+			expect: &TestSliceReflectStruct{
 				&frozenTime,
 			},
 			settable: true,
-			bindFn: func(binder *Slice[TestSliceType, encoding.TextUnmarshaler]) {
+			bindFn: func(binder *Slice) {
 
 				_ = binder.Traverse(func(node schema.Schema) error {
 					b := node.(Bind)
@@ -128,10 +147,10 @@ func TestSlice(t *testing.T) {
 				})
 
 				binder.AddValidators(
-					validator.NewSliceLength[TestSliceType](validator.NewMinimum[int](1, true)),
+					validator.NewSliceLength[[]json.Unmarshaler](validator.NewMinimum[int](1, false)),
 				)
-
 				assert.Equal(t, 1, len(binder.Validator))
+
 			},
 			source: func() container.GetAny {
 
@@ -147,13 +166,13 @@ func TestSlice(t *testing.T) {
 		},
 		{
 			name:     "validator invalid",
-			isSet:    false,
-			instance: &TestSliceType{},
-			expect: &TestSliceType{
+			isSet:    true,
+			instance: &TestSliceReflectStruct{},
+			expect: &TestSliceReflectStruct{
 				&frozenTime,
 			},
 			settable: true,
-			bindFn: func(binder *Slice[TestSliceType, encoding.TextUnmarshaler]) {
+			bindFn: func(binder *Slice) {
 
 				_ = binder.Traverse(func(node schema.Schema) error {
 					b := node.(Bind)
@@ -165,25 +184,23 @@ func TestSlice(t *testing.T) {
 				})
 
 				binder.AddValidators(
-					validator.NewSliceLength[[]encoding.TextUnmarshaler](validator.NewMinimum[int](2, false)),
+					validator.NewSliceLength[TestSliceReflectStruct](validator.NewMinimum[int](2, false)),
 				)
-
 				assert.Equal(t, 1, len(binder.Validator))
 
 			},
-			error: errors2.Errors{
-				errors.NewValidator(
-					validator.NewSliceLength[[]encoding.TextUnmarshaler](validator.NewMinimum[int](2, false)),
-					[]encoding.TextUnmarshaler{
-						&frozenTime,
-					},
-					errors.NewValidator(
-						validator.NewMinimum[int](2, false),
-						1,
-						nil,
-					),
+			error: errors2.NewValidator(
+				validator.NewSliceLength[TestSliceReflectStruct](validator.NewMinimum[int](2, false)),
+				TestSliceReflectStruct{
+					&frozenTime,
+				},
+				errors2.NewValidator(
+					validator.NewMinimum[int](2, false),
+					1,
+					nil,
 				),
-			},
+			),
+
 			source: func() container.GetAny {
 
 				bytes, err := json.Marshal([]any{
@@ -199,12 +216,12 @@ func TestSlice(t *testing.T) {
 		{
 			name:     "converted",
 			isSet:    true,
-			instance: &TestSliceType{},
-			expect: &TestSliceType{
+			instance: &TestSliceReflectStruct{},
+			expect: &TestSliceReflectStruct{
 				&frozenTime,
 			},
 			settable: true,
-			bindFn: func(binder *Slice[TestSliceType, encoding.TextUnmarshaler]) {
+			bindFn: func(binder *Slice) {
 
 				_ = binder.Traverse(func(node schema.Schema) error {
 					b := node.(Bind)
@@ -213,20 +230,20 @@ func TestSlice(t *testing.T) {
 						conversion.NewJsonUnmarshaler[*time.Time](function.New[time.Time], json.Marshal),
 					)
 					b.AddConversions(
-						conversion.NewCallback[any, []encoding.TextUnmarshaler](
+						conversion.NewCallback[any, TestSliceReflectStruct](
 							func(value any) bool {
 
 								_, ok := value.(string)
 								return ok
 							},
 							nil,
-							func(value any, c conversion.CallbackCanConvert) ([]encoding.TextUnmarshaler, bool, error) {
+							func(value any, c conversion.CallbackCanConvert) (TestSliceReflectStruct, bool, error) {
 								_, ok := value.(string)
 								if !ok {
-									return []encoding.TextUnmarshaler{}, false, nil
+									return TestSliceReflectStruct{}, false, nil
 								}
 
-								times := []encoding.TextUnmarshaler{}
+								times := TestSliceReflectStruct{}
 								for _, part := range strings.Split(value.(string), ",") {
 									result, err := time.Parse(time.RFC3339, part)
 									if err != nil {
@@ -260,7 +277,7 @@ func TestSlice(t *testing.T) {
 
 			t.Parallel()
 
-			binder, ok, err := AutoFromReflection(reflect.TypeOf(TestSliceType{}))
+			binder, ok, err := AutoFromReflection(reflect.TypeOf(TestSliceReflectStruct{}))
 			assert.NoError(t, err)
 			assert.Equal(t, ok, true)
 
@@ -273,7 +290,7 @@ func TestSlice(t *testing.T) {
 			assert.NoError(t, err)
 
 			if testCase.bindFn != nil {
-				testCase.bindFn(binder.(*Slice[TestSliceType, encoding.TextUnmarshaler]))
+				testCase.bindFn(binder.(*Slice))
 			}
 
 			settable := binder.IsSettable(testCase.instance)
@@ -282,9 +299,8 @@ func TestSlice(t *testing.T) {
 				return
 			}
 
-			ok, err = binder.SetAny(testCase.instance, testCase.source)
-
-			if testCase.error != nil {
+			ok, err = binder.Set(testCase.instance, testCase.source)
+			if err != nil {
 
 				assert.Equal(t, testCase.isSet, ok)
 				assert.Equal(t, testCase.error, err)
@@ -297,6 +313,21 @@ func TestSlice(t *testing.T) {
 				assert.Equal(t, testCase.instance, testCase.expect)
 			}
 
+			if err == nil {
+
+				err = binder.Validate(testCase.instance)
+
+				if err != nil {
+
+					assert.Equal(t, testCase.isSet, ok)
+					assert.Equal(t, testCase.error, err)
+				}
+
+				if testCase.error != nil {
+
+					assert.Error(t, err)
+				}
+			}
 		})
 	}
 
