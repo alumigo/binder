@@ -7,7 +7,7 @@ import (
 
 func OptionValidator(validators ...validator.ValidatorAny) schema.Traverser {
 
-	return schema.NodeOf(func(bind Bind) error {
+	return schema.NodeOf(func(bind BinderAny) error {
 
 		bind.AddValidators(validators...)
 

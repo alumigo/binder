@@ -6,9 +6,9 @@ import (
 	"github.com/alumigo/schema"
 )
 
-type AutoFactory func(schema.Schema) (Bind, bool, error)
+type AutoFactory func(schema.Schema) (BinderAny, bool, error)
 
-func autoResolve(n schema.Schema) (result Bind, ok bool, err error) {
+func autoResolve(n schema.Schema) (result BinderAny, ok bool, err error) {
 
 	for _, val := range []AutoFactory{
 		NewAny,
@@ -34,7 +34,7 @@ func autoResolve(n schema.Schema) (result Bind, ok bool, err error) {
 
 }
 
-func AutoFromSchema(n schema.Schema, option ...schema.Traverser) (result Bind, ok bool, err error) {
+func AutoFromSchema(n schema.Schema, option ...schema.Traverser) (result BinderAny, ok bool, err error) {
 
 	result, ok, err = autoResolve(n)
 	if !ok || err != nil {
@@ -49,7 +49,7 @@ func AutoFromSchema(n schema.Schema, option ...schema.Traverser) (result Bind, o
 	return result, true, nil
 }
 
-func AutoFromReflection(rt reflect.Type, options ...schema.Traverser) (result Bind, ok bool, err error) {
+func AutoFromReflection(rt reflect.Type, options ...schema.Traverser) (result BinderAny, ok bool, err error) {
 
 	var n schema.Schema
 	n, ok = schema.NewAuto(rt)
@@ -61,7 +61,7 @@ func AutoFromReflection(rt reflect.Type, options ...schema.Traverser) (result Bi
 
 }
 
-func AutoFromType[T any](options ...schema.Traverser) (result Bind, ok bool, err error) {
+func AutoFromType[T any](options ...schema.Traverser) (result BinderAny, ok bool, err error) {
 
 	return AutoFromReflection(reflect.TypeFor[T](), options...)
 }

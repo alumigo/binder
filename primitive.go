@@ -18,7 +18,7 @@ type Primitive struct {
 	ComposeValidatorAny
 }
 
-func NewPrimitive(n schema.Schema) (Bind, bool, error) {
+func NewPrimitive(n schema.Schema) (BinderAny, bool, error) {
 
 	asserted, ok := n.(*schema.Primitive)
 	if !ok {
@@ -54,26 +54,11 @@ func (this *Primitive) AddConversions(conversions ...conversion.ConversionAny) {
 	}))
 }
 
-func (this *Primitive) Validate(target any) (err error) {
+func (this *Primitive) SetAny(target any, container container.GetAny) (bool, error) {
 
-	return this.ValidateAny(reflect.ValueOf(target).Elem().Interface())
-
-}
-
-func (this *Primitive) Set(target any, container container.GetAny) (ok bool, err error) {
-
-	value := container.GetAny()
-
-	if len(this.conversions) > 0 {
-
-		var converted any
-		converted, ok, err = this.conversions.ConvertAny(value)
-		if err != nil {
-			return ok, err
-		}
-		if ok {
-			value = converted
-		}
+	value, err := this.conversions.ConvertAnyOrOriginal(container.GetAny())
+	if err != nil {
+		return false, err
 	}
 
 	targetRv := reflect.ValueOf(target)

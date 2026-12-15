@@ -18,7 +18,7 @@ type Interface struct {
 	ComposeValidatorAny
 }
 
-func NewInterface(n schema.Schema) (Bind, bool, error) {
+func NewInterface(n schema.Schema) (BinderAny, bool, error) {
 
 	asserted, ok := n.(*schema.Interface)
 	if !ok {
@@ -48,26 +48,17 @@ func (this *Interface) AddConversions(conversions ...conversion.ConversionAny) {
 	}))
 }
 
-func (this *Interface) Set(target any, source container.GetAny) (ok bool, err error) {
+func (this *Interface) SetAny(target any, value container.GetAny) (bool, error) {
 
-	value := source.GetAny()
-
-	if len(this.conversions) > 0 {
-		var converted any
-
-		converted, ok, err = this.conversions.ConvertAny(value)
-		if err != nil {
-			return false, err
-		}
-
-		//valueRV = reflect.ValueOf(converted)
-		value = converted
+	val, err := this.conversions.ConvertAnyOrOriginal(value.GetAny())
+	if err != nil {
+		return false, err
 	}
 
-	valueRV := reflect.ValueOf(value)
+	valueRV := reflect.ValueOf(val)
 	valueRT := valueRV.Type()
 
-	ok = this.Interface.Implement(valueRT)
+	ok := this.Interface.Implement(valueRT)
 
 	if !ok {
 		return false, errors.NewType(this.Type(), valueRT)
@@ -76,12 +67,6 @@ func (this *Interface) Set(target any, source container.GetAny) (ok bool, err er
 	reflect.ValueOf(target).Elem().Set(valueRV)
 
 	return true, nil
-}
-
-func (this *Interface) Validate(target any) (err error) {
-
-	return this.ValidateAny(reflect.ValueOf(target).Elem().Interface())
-
 }
 
 func (this *Interface) IsSettable(value any) (ok bool) {

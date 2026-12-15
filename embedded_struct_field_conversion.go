@@ -58,7 +58,7 @@ func OptionEmbeddedConversionStructFieldParam(param any) schema.Traverser {
 
 func OptionEmbeddedConversionStructHandler(field schema.Schema, t addressable.Conversion) error {
 
-	return schema.NodeOf(func(n Bind) error {
+	return schema.NodeOf(func(n BinderAny) error {
 
 		n.AddConversions(t.Conversions()...)
 		return nil

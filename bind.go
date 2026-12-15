@@ -11,10 +11,17 @@ import (
 
 type nodeField = schema.Field
 
-type Bind interface {
+type BinderAny interface {
 	schema.Schema
 	ComposeBind
 }
+
+type Binder[T any] interface {
+	BinderAny
+	Set(*T, container.GetAny) (bool, error)
+	Validate(T) error
+}
+
 type StructBind interface {
 	schema.StructSchema
 	ComposeBind
@@ -37,8 +44,8 @@ type ComposeBind interface {
 	AddValidators(...validator.ValidatorAny)
 	AddConversions(...conversion.ConversionAny)
 
-	Validate(any) error
-	Set(any, container.GetAny) (bool, error)
+	ValidateAny(any) error
+	SetAny(any, container.GetAny) (bool, error)
 
 	IsSettable(any) bool
 

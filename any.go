@@ -1,7 +1,6 @@
 package binder
 
 import (
-	"reflect"
 	"slices"
 
 	"github.com/alumigo/container"
@@ -17,7 +16,7 @@ type Any struct {
 	ComposeIsSettableType[any]
 }
 
-func NewAny(n schema.Schema) (Bind, bool, error) {
+func NewAny(n schema.Schema) (BinderAny, bool, error) {
 
 	asserted, ok := n.(*schema.Any)
 	if !ok {
@@ -33,15 +32,6 @@ func NewAny(n schema.Schema) (Bind, bool, error) {
 
 }
 
-func (this *Any) Validate(target any) error {
-
-	if len(this.Validator) == 0 {
-		return nil
-	}
-
-	return this.Validator.ValidateAny(reflect.ValueOf(target).Elem().Interface())
-}
-
 func (this *Any) AddConversions(conversions ...conversion.ConversionAny) {
 
 	this.conversions.AddAny(conversions...)
@@ -53,25 +43,17 @@ func (this *Any) AddConversions(conversions ...conversion.ConversionAny) {
 
 func (this *Any) SetPointer(target *any, value container.GetAny) (bool, error) {
 
-	result := value.GetAny()
-
-	if len(this.conversions) > 0 {
-
-		converted, ok, err := this.conversions.ConvertAny(result)
-		if err != nil {
-			return false, err
-		}
-		if ok {
-			result = converted
-		}
+	val, err := this.conversions.ConvertAnyOrOriginal(value.GetAny())
+	if err != nil {
+		return false, err
 	}
 
-	*target = result
+	*target = val
 	return true, nil
 
 }
 
-func (this *Any) Set(rv any, value container.GetAny) (bool, error) {
+func (this *Any) SetAny(rv any, value container.GetAny) (bool, error) {
 
 	return this.SetPointer(rv.(*any), value)
 }

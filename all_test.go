@@ -51,7 +51,7 @@ func TestAllVsNativeJson(t *testing.T) {
 	testCases := []struct {
 		name     string
 		error    error
-		bind     Bind
+		bind     BinderAny
 		instance func() any
 		source   container.GetAny
 		isSet    bool
@@ -63,7 +63,7 @@ func TestAllVsNativeJson(t *testing.T) {
 			instance: func() any {
 				return &TestStructMain{}
 			},
-			bind: func() Bind {
+			bind: func() BinderAny {
 
 				Node, ok := schema.NewStruct(reflect.TypeOf(TestStructMain{}))
 				assert.Equal(t, ok, true)
@@ -73,7 +73,7 @@ func TestAllVsNativeJson(t *testing.T) {
 				assert.Equal(t, ok, true)
 
 				err = str.Traverse(func(node schema.Schema) error {
-					bind, ok := node.(Bind)
+					bind, ok := node.(BinderAny)
 					if ok {
 						bind.AddConversions(conversion.Json()...)
 					}
@@ -101,7 +101,7 @@ func TestAllVsNativeJson(t *testing.T) {
 			instance: func() any {
 				return &TestStructMain{}
 			},
-			bind: func() Bind {
+			bind: func() BinderAny {
 
 				Node, ok := schema.NewStruct(reflect.TypeOf(TestStructMain{}))
 				assert.Equal(t, ok, true)
@@ -111,7 +111,7 @@ func TestAllVsNativeJson(t *testing.T) {
 				assert.Equal(t, ok, true)
 
 				err = str.Traverse(func(n schema.Schema) error {
-					bind, ok := n.(Bind)
+					bind, ok := n.(BinderAny)
 					if ok {
 						bind.AddConversions(conversion.Json()...)
 					}
@@ -140,7 +140,7 @@ func TestAllVsNativeJson(t *testing.T) {
 			instance: func() any {
 				return &File{}
 			},
-			bind: func() Bind {
+			bind: func() BinderAny {
 
 				Node, ok := schema.NewStruct(reflect.TypeOf(File{}))
 				assert.Equal(t, ok, true)
@@ -179,7 +179,7 @@ func TestAllVsNativeJson(t *testing.T) {
 			t.Parallel()
 
 			target := testCase.instance()
-			ok, err := testCase.bind.Set(target, testCase.source)
+			ok, err := testCase.bind.SetAny(target, testCase.source)
 
 			if err != nil {
 
@@ -196,7 +196,7 @@ func TestAllVsNativeJson(t *testing.T) {
 
 			if err == nil {
 
-				err = testCase.bind.Validate(target)
+				err = testCase.bind.ValidateAny(reflect.ValueOf(target).Elem().Interface())
 
 				if err != nil {
 

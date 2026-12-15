@@ -55,7 +55,7 @@ func OptionEmbeddedValidatorStructFieldParam(param any) schema.Traverser {
 
 func OptionEmbeddedValidatorStructHandler(field schema.Schema, t addressable.Validator) error {
 
-	return schema.NodeOf(func(n Bind) error {
+	return schema.NodeOf(func(n BinderAny) error {
 
 		n.AddValidators(t.Validators()...)
 		return nil

@@ -12,14 +12,14 @@ import (
 
 type Map struct {
 	*schema.Map
-	key  Bind
-	item Bind
+	key  BinderAny
+	item BinderAny
 
 	conversions conversion.ConversionsAny
 	ComposeValidatorAny
 }
 
-func NewMap(n schema.Schema) (Bind, bool, error) {
+func NewMap(n schema.Schema) (BinderAny, bool, error) {
 
 	asserted, ok := n.(*schema.Map)
 	if !ok {
@@ -101,7 +101,7 @@ func (this *Map) setIteratorReflect(dest reflect.Value, sourceKeyValue container
 		key := reflect.New(this.key.Type())
 
 		{
-			ok, err = this.key.Set(key.Interface(), container.NewValue(k))
+			ok, err = this.key.SetAny(key.Interface(), container.NewValue(k))
 			if err != nil {
 				closureArg.errs[key] = err
 				return true
@@ -125,7 +125,7 @@ func (this *Map) setIteratorReflect(dest reflect.Value, sourceKeyValue container
 				return true
 			}
 
-			ok, err = this.item.Set(ptrValue.Interface(), value)
+			ok, err = this.item.SetAny(ptrValue.Interface(), value)
 			if err != nil {
 
 				closureArg.errs[key] = err
@@ -155,37 +155,60 @@ func (this *Map) ConcreteNode() schema.Schema {
 	return this
 }
 
-func (this *Map) setDirect(rv reflect.Value, container container.GetAny) (ok bool, err error) {
+func (this *Map) setDirect(rv reflect.Value, value container.GetAny) (bool, error) {
 
-	raw := container.GetAny()
-
-	if len(this.conversions) > 0 {
-
-		var converted any
-		converted, ok, err = this.conversions.ConvertAny(raw)
-		if err != nil {
-			return ok, err
-		}
-		if ok {
-			raw = converted
-		}
+	val, err := this.conversions.ConvertAnyOrOriginal(value.GetAny())
+	if err != nil {
+		return false, err
 	}
 
-	if this.Type() == reflect.TypeOf(raw) {
+	if this.Type() == reflect.TypeOf(val) {
 
-		rv.Elem().Set(reflect.ValueOf(raw))
+		rv.Elem().Set(reflect.ValueOf(val))
 		return true, nil
 	}
 
 	return false, nil
 }
 
-func (this *Map) Validate(target any) (err error) {
+func (this *Map) ValidateAny(target any) (err error) {
 
-	return this.Validator.ValidateAny(reflect.ValueOf(target).Elem().Interface())
+	err = this.Validator.ValidateAny(target)
+	if err != nil {
+		return err
+	}
+
+	targetRv := reflect.ValueOf(target)
+
+	l := targetRv.Len()
+	errs := make(errors.Map, l)
+
+	for _, key := range targetRv.MapKeys() {
+
+		errK := this.key.ValidateAny(key.Interface())
+		errV := this.item.ValidateAny(targetRv.MapIndex(key).Interface())
+
+		switch {
+		case errK != nil && errV != nil:
+			errs[key.Interface()] = errors.Errors{errK, errV}
+
+		case errK != nil:
+			errs[key.Interface()] = errK
+
+		case errV != nil:
+			errs[key.Interface()] = errV
+		}
+
+	}
+
+	if len(errs) > 0 {
+		return errs
+	}
+
+	return nil
 }
 
-func (this *Map) Set(target any, value container.GetAny) (ok bool, err error) {
+func (this *Map) SetAny(target any, value container.GetAny) (ok bool, err error) {
 
 	targetRV := reflect.ValueOf(target)
 	sourceKeyValue, isKeyValue := value.(container.MapGetAny)

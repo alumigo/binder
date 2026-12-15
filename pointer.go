@@ -6,19 +6,18 @@ import (
 
 	"github.com/alumigo/container"
 	"github.com/alumigo/conversion"
-	"github.com/alumigo/errors"
 	"github.com/alumigo/schema"
 )
 
 type Pointer struct {
 	*schema.Pointer
-	item Bind
+	item BinderAny
 
 	conversions conversion.ConversionsAny
 	ComposeValidatorAny
 }
 
-func NewPointer(n schema.Schema) (Bind, bool, error) {
+func NewPointer(n schema.Schema) (BinderAny, bool, error) {
 
 	asserted, ok := n.(*schema.Pointer)
 	if !ok {
@@ -93,7 +92,7 @@ func (this *Pointer) setItem(targetRv reflect.Value, value container.GetAny) (bo
 
 	rv := this.extractNonNil(targetRv)
 
-	ok, err := this.item.Set(rv.Interface(), value)
+	ok, err := this.item.SetAny(rv.Interface(), value)
 	if err != nil {
 		return false, err
 	}
@@ -106,22 +105,27 @@ func (this *Pointer) setItem(targetRv reflect.Value, value container.GetAny) (bo
 
 }
 
-func (this *Pointer) Validate(target any) (err error) {
+func (this *Pointer) ValidateAny(target any) (err error) {
 
-	return this.Validator.ValidateAny(reflect.ValueOf(target).Elem().Interface())
+	err = this.Validator.ValidateAny(target)
+	if err != nil {
+		return
+	}
+
+	targetRv := reflect.ValueOf(target)
+	if !targetRv.IsNil() {
+		return this.item.ValidateAny(targetRv.Elem().Interface())
+	}
+
+	return nil
 }
 
-func (this *Pointer) Set(target any, container container.GetAny) (ok bool, err error) {
+func (this *Pointer) SetAny(target any, container container.GetAny) (ok bool, err error) {
 
 	targetRV := reflect.ValueOf(target)
 	value := container.GetAny()
 
 	if value == nil {
-		return
-	}
-
-	ok, err = this.setItem(targetRV, container)
-	if ok || err != nil {
 		return
 	}
 
@@ -133,7 +137,12 @@ func (this *Pointer) Set(target any, container container.GetAny) (ok bool, err e
 		}
 	}
 
-	return false, errors.NewType(targetRV.Type().Elem(), reflect.TypeOf(value))
+	ok, err = this.setItem(targetRV, container)
+	if ok || err != nil {
+		return
+	}
+
+	return false, nil
 }
 
 func (this *Pointer) IsSettable(value any) (ok bool) {

@@ -40,7 +40,7 @@ func TestValidatorStructField(t *testing.T) {
 
 	t.Parallel()
 
-	var bind Bind
+	var bind BinderAny
 
 	{
 		iface := TestValidatorStructFieldStruct{}
@@ -54,7 +54,7 @@ func TestValidatorStructField(t *testing.T) {
 
 		err = bind.Traverse(func(bind schema.Schema) error {
 
-			b, ok := bind.(Bind)
+			b, ok := bind.(BinderAny)
 			if ok {
 				b.AddConversions(conversion.Json()...)
 			}
@@ -121,7 +121,7 @@ func TestValidatorStructField(t *testing.T) {
 
 			target := &TestValidatorStructFieldStruct{}
 
-			ok, err := bind.Set(target, source)
+			ok, err := bind.SetAny(target, source)
 			assert.Equal(t, testCase.isSet, ok)
 			if err != nil {
 
@@ -136,7 +136,7 @@ func TestValidatorStructField(t *testing.T) {
 
 			if err == nil {
 
-				err = bind.Validate(target)
+				err = bind.ValidateAny(reflect.ValueOf(target).Elem().Interface())
 
 				if err != nil {
 

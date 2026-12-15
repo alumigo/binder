@@ -24,17 +24,37 @@ func OptionTagKey(tags []string) schema.Traverser {
 				return err
 			}
 
-			result := arrutil.Map(parsed.Tags(), func(input *structtag.Tag) (target string, find bool) {
+			buffer := map[string][]string{}
 
-				ok = arrutil.In(input.Key, tags)
+			fieldTags := parsed.Tags()
+
+			for _, tag := range fieldTags {
+
+				ok = arrutil.In(tag.Key, tags)
 				if !ok {
-					return
+					continue
 				}
 
-				return input.Name, true
-			})
+				buffer[tag.Name] = append(buffer[tag.Name], tag.Key)
 
-			field.SetNames(result)
+			}
+
+			results := []schema.FieldName{}
+			for _, tag := range fieldTags {
+
+				data, ok2 := buffer[tag.Name]
+				if !ok2 {
+					continue
+				}
+
+				results = append(results, schema.FieldName{
+					Name:   tag.Name,
+					Labels: data,
+				})
+
+			}
+
+			field.SetNames(results)
 		}
 
 		return nil

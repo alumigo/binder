@@ -46,7 +46,7 @@ func TestValidator(t *testing.T) {
 
 	t.Parallel()
 
-	var bind Bind
+	var bind BinderAny
 
 	{
 		iface := TestValidatorStruct{}
@@ -60,7 +60,7 @@ func TestValidator(t *testing.T) {
 
 		err = bind.Traverse(func(bind schema.Schema) error {
 
-			b, ok := bind.(Bind)
+			b, ok := bind.(BinderAny)
 			if ok {
 				b.AddConversions(conversion.Json()...)
 			}
@@ -133,7 +133,7 @@ func TestValidator(t *testing.T) {
 
 			target := &TestValidatorStruct{}
 
-			ok, err := bind.Set(target, source)
+			ok, err := bind.SetAny(target, source)
 
 			assert.Equal(t, testCase.isSet, ok)
 
@@ -150,7 +150,7 @@ func TestValidator(t *testing.T) {
 
 			if err == nil {
 
-				err = bind.Validate(target)
+				err = bind.ValidateAny(reflect.ValueOf(target).Elem().Interface())
 
 				if err != nil {
 

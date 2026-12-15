@@ -31,7 +31,7 @@ func TestOptionStructField(t *testing.T) {
 
 	t.Parallel()
 
-	var bind Bind
+	var bind BinderAny
 
 	{
 		iface := TestOptionStructFieldStruct{}
@@ -45,7 +45,7 @@ func TestOptionStructField(t *testing.T) {
 
 		err = bind.Traverse(func(bind schema.Schema) error {
 
-			b, ok := bind.(Bind)
+			b, ok := bind.(BinderAny)
 			if ok {
 				b.AddConversions(conversion.Json()...)
 			}
@@ -119,7 +119,7 @@ func TestOptionStructField(t *testing.T) {
 
 			target := &TestOptionStructFieldStruct{}
 
-			ok, err := bind.Set(target, source)
+			ok, err := bind.SetAny(target, source)
 
 			assert.Equal(t, testCase.isSet, ok)
 

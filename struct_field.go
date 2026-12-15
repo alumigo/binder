@@ -31,7 +31,7 @@ func NewStructField(field schema.Field) (*StructField, bool, error) {
 func (this *StructField) SetReflect(dest reflect.Value, value container.GetAny) (ok bool, err error) {
 
 	ptr := this.nodeField.StructField(dest.Elem()).Addr().Interface()
-	return this.ComposeBind.Set(ptr, value)
+	return this.ComposeBind.SetAny(ptr, value)
 }
 
 func (this *StructField) Traverse(fn schema.Traverser) error {
@@ -47,13 +47,19 @@ func (this *StructField) Element() schema.Schema {
 
 func (this *StructField) ValidateReflect(dest reflect.Value) (err error) {
 
-	val := this.nodeField.StructField(dest.Elem()).Addr().Interface()
+	val := this.nodeField.StructField(dest)
 
-	return this.ComposeBind.Validate(val)
+	return this.ComposeBind.ValidateAny(val.Interface())
 
 }
 
-func (this *StructField) Set(dest any, value container.GetAny) (ok bool, err error) {
+func (this *StructField) ValidateAny(dest any) (err error) {
+
+	return this.ValidateReflect(reflect.ValueOf(dest))
+
+}
+
+func (this *StructField) SetAny(dest any, value container.GetAny) (ok bool, err error) {
 
 	return this.SetReflect(reflect.ValueOf(dest), value)
 

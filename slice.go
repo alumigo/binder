@@ -12,13 +12,13 @@ import (
 
 type Slice struct {
 	*schema.Slice
-	item Bind
+	item BinderAny
 
 	conversion conversion.ConversionsAny
 	ComposeValidatorAny
 }
 
-func NewSlice(n schema.Schema) (Bind, bool, error) {
+func NewSlice(n schema.Schema) (BinderAny, bool, error) {
 
 	asserted, ok := n.(*schema.Slice)
 	if !ok {
@@ -100,13 +100,13 @@ func (this *Slice) setIterator(dest reflect.Value, source container.MapGetAny) (
 		if exists {
 
 			rValues := destElement.Index(i)
-			ok, err = this.item.Set(rValues.Addr().Interface(), item)
+			ok, err = this.item.SetAny(rValues.Addr().Interface(), item)
 			closureArg.values = append(closureArg.values, rValues)
 
 		} else {
 
 			rValue := reflect.New(this.Slice.Element().Type())
-			ok, err = this.item.Set(rValue.Interface(), item)
+			ok, err = this.item.SetAny(rValue.Interface(), item)
 			closureArg.values = append(closureArg.values, rValue.Elem())
 		}
 
@@ -137,21 +137,11 @@ func (this *Slice) setIterator(dest reflect.Value, source container.MapGetAny) (
 	return closureArg.isSet, nil
 }
 
-func (this *Slice) setDirect(rv reflect.Value, value container.GetAny) (ok bool, err error) {
+func (this *Slice) setDirect(rv reflect.Value, value container.GetAny) (bool, error) {
 
-	val := value.GetAny()
-
-	if len(this.conversion) > 0 {
-
-		var converted any
-		converted, ok, err = this.conversion.ConvertAny(val)
-		if err != nil {
-			return ok, err
-		}
-		if ok {
-			val = converted
-		}
-
+	val, err := this.conversion.ConvertAnyOrOriginal(value.GetAny())
+	if err != nil {
+		return false, err
 	}
 
 	if this.Type() == reflect.TypeOf(val) {
@@ -164,7 +154,7 @@ func (this *Slice) setDirect(rv reflect.Value, value container.GetAny) (ok bool,
 	return false, nil
 }
 
-func (this *Slice) Set(target any, value container.GetAny) (ok bool, err error) {
+func (this *Slice) SetAny(target any, value container.GetAny) (ok bool, err error) {
 
 	targetRV := reflect.ValueOf(target)
 	sourceKeyValue, isKeyValue := value.(container.MapGetAny)
@@ -187,11 +177,31 @@ func (this *Slice) Set(target any, value container.GetAny) (ok bool, err error) 
 
 }
 
-func (this *Slice) Validate(target any) error {
+func (this *Slice) ValidateAny(target any) error {
 
-	targetRV := reflect.ValueOf(target)
-	return this.Validator.ValidateAny(targetRV.Elem().Interface())
+	err := this.Validator.ValidateAny(target)
+	if err != nil {
+		return err
+	}
 
+	targetRv := reflect.ValueOf(target)
+
+	l := targetRv.Len()
+	errs := make(errors.Map, l)
+
+	for i := range l {
+
+		err = this.item.ValidateAny(targetRv.Index(i).Interface())
+		if err != nil {
+			errs[i] = err
+		}
+	}
+
+	if len(errs) > 0 {
+		return errs
+	}
+
+	return nil
 }
 
 func (this *Slice) IsSettable(value any) bool {

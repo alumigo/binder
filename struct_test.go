@@ -147,37 +147,12 @@ type TestStructAnonymousePtr struct {
 	AnonBoolPtr   bool   `json:"anonBooleanPtr"`
 }
 
-func init() {
-
-	//RegisterFactory(NewStruct)
-	//RegisterFactory(NewStruct)
-	//
-	//RegisterFactory(NewStruct)
-	//RegisterFactory(NewPointer)
-	//
-	//RegisterFactory(NewStruct)
-	//RegisterFactory(NewPointer)
-	//
-	//RegisterFactory(NewStruct)
-	//RegisterFactory(NewPointer)
-	//
-	//RegisterFactory(NewMap)
-	//RegisterFactory(NewStruct)
-	//RegisterFactory(NewPointer)
-	//RegisterFactory(NewStruct)
-	//RegisterFactory(NewPointer)
-	//RegisterFactory(NewSlice)
-	//RegisterFactory(NewSlice)
-}
-
-func TestStructReflect(t *testing.T) {
-
-	t.Parallel()
+func TestStruct(t *testing.T) {
 
 	testCases := []struct {
 		name        string
 		error       error
-		bind        func() Bind
+		bind        func() BinderAny
 		instance    func() any
 		source      container.GetAny
 		isSet       bool
@@ -190,17 +165,11 @@ func TestStructReflect(t *testing.T) {
 			instance: func() any {
 				return &TestStructMain{}
 			},
-			bind: func() Bind {
-
-				//Node, ok := schema.NewStruct(reflect.TypeOf(TestStructMain{}))
-				//assert.Equal(t, ok, true)
+			bind: func() BinderAny {
 
 				str, ok, err := AutoFromType[TestStructMain]()
 				assert.NoError(t, err)
 				assert.Equal(t, ok, true)
-
-				//err = str.Traverse(OptionConversion(conversion.Json()...))
-				//assert.NoError(t, err)
 
 				return str
 
@@ -220,7 +189,7 @@ func TestStructReflect(t *testing.T) {
 			instance: func() any {
 				return &TestStructMain{}
 			},
-			bind: func() Bind {
+			bind: func() BinderAny {
 
 				Node, ok := schema.NewStruct(reflect.TypeOf(TestStructMain{}))
 				assert.Equal(t, ok, true)
@@ -252,7 +221,7 @@ func TestStructReflect(t *testing.T) {
 			instance: func() any {
 				return &TestStructMain{}
 			},
-			bind: func() Bind {
+			bind: func() BinderAny {
 
 				Node, ok := schema.NewStruct(reflect.TypeOf(TestStructMain{}))
 				assert.Equal(t, ok, true)
@@ -290,12 +259,143 @@ func TestStructReflect(t *testing.T) {
 			instance: func() any {
 				return &TestStructMain{}
 			},
-			bind: func() Bind {
+			bind: func() BinderAny {
 
 				Node, ok := schema.NewStruct(reflect.TypeOf(TestStructMain{}))
 				assert.Equal(t, ok, true)
 
 				str, ok, err := AutoFromSchema(Node, OptionRecursive(OptionTagKey([]string{"json"})))
+				assert.NoError(t, err)
+				assert.Equal(t, ok, true)
+
+				err = str.Traverse(OptionConversion(conversion.Json()...))
+				assert.NoError(t, err)
+
+				err = str.Traverse(OptionValidator(validator.NewCallback(func(t TestStructMain) error {
+					return validator.NewMinimum[int](1, false).Validate(*t.Int)
+
+				})))
+				assert.NoError(t, err)
+
+				return str
+
+			},
+			source: func() container.GetAny {
+				result, err := data.NewJsonDefault(testBasic)
+				assert.NoError(t, err)
+				return result
+			}(),
+			error: validator.NewMinimum[int](1, false).Validate(1),
+			expectValue: func() *TestStructMain {
+				instanceJson := &TestStructMain{}
+				assert.NoError(t, json.Unmarshal(testBasic, instanceJson))
+				return instanceJson
+			}(),
+		},
+	}
+
+	for _, testCase := range testCases {
+
+		t.Run(testCase.name, func(t *testing.T) {
+
+			t.Parallel()
+
+			target := testCase.instance()
+			b := testCase.bind()
+			ok, err := b.SetAny(target, testCase.source)
+
+			if err != nil {
+
+				assert.Equal(t, testCase.isSet, ok)
+				assert.Equal(t, testCase.error, err)
+
+			} else {
+
+				assert.Equal(t, testCase.isSet, ok)
+				assert.NoError(t, err)
+
+				assert.Equal(t, testCase.expectValue, target)
+			}
+
+			if err == nil {
+
+				err = b.ValidateAny(reflect.ValueOf(target).Elem().Interface())
+
+				if err != nil {
+
+					assert.Equal(t, testCase.isSet, ok)
+					assert.Equal(t, testCase.error, err)
+				}
+
+				if testCase.error != nil {
+
+					assert.Error(t, err)
+				}
+			}
+
+		})
+	}
+
+}
+
+func TestStructTyped(t *testing.T) {
+
+	t.Parallel()
+
+	testCases := []struct {
+		name        string
+		error       error
+		bind        func() Binder[TestStructMain]
+		instance    func() *TestStructMain
+		source      container.GetAny
+		isSet       bool
+		expectValue any
+	}{
+
+		{
+			name:  "validated valid",
+			isSet: true,
+			instance: func() *TestStructMain {
+				return &TestStructMain{}
+			},
+			bind: func() Binder[TestStructMain] {
+
+				str, ok, err := NewTyped[TestStructMain](OptionRecursive(OptionTagKey([]string{"json"})))
+				assert.NoError(t, err)
+				assert.Equal(t, ok, true)
+
+				err = str.Traverse(OptionConversion(conversion.Json()...))
+				assert.NoError(t, err)
+
+				err = str.Traverse(OptionValidator(validator.NewCallback(func(t TestStructMain) error {
+					return validator.NewMinimum[int](1, true).Validate(*t.Int)
+
+				})))
+				assert.NoError(t, err)
+
+				return str
+
+			},
+			source: func() container.GetAny {
+				result, err := data.NewJsonDefault(testBasic)
+				assert.NoError(t, err)
+				return result
+			}(),
+			expectValue: func() *TestStructMain {
+				instanceJson := &TestStructMain{}
+				assert.NoError(t, json.Unmarshal(testBasic, instanceJson))
+				return instanceJson
+			}(),
+		},
+		{
+			name:  "validated invalid",
+			isSet: true,
+			instance: func() *TestStructMain {
+				return &TestStructMain{}
+			},
+			bind: func() Binder[TestStructMain] {
+
+				str, ok, err := NewTyped[TestStructMain](OptionRecursive(OptionTagKey([]string{"json"})))
 				assert.NoError(t, err)
 				assert.Equal(t, ok, true)
 
@@ -350,7 +450,7 @@ func TestStructReflect(t *testing.T) {
 
 			if err == nil {
 
-				err = b.Validate(target)
+				err = b.Validate(*target)
 
 				if err != nil {
 

@@ -15,11 +15,11 @@ import (
 )
 
 var (
-	benchmarkBinder Bind
+	benchmarkBinder BinderAny
 	once            sync.Once
 )
 
-func BindFactoryBenchmark() Bind {
+func BindFactoryBenchmark() BinderAny {
 	once.Do(func() {
 		N, ok := schema.NewStruct(reflect.TypeOf(TestStructMain{}))
 		if !ok {
@@ -40,7 +40,7 @@ func BindFactoryBenchmark() Bind {
 		}
 
 		_ = str.Traverse(func(n schema.Schema) error {
-			bind, ok := n.(Bind)
+			bind, ok := n.(BinderAny)
 			if ok {
 				bind.AddConversions(conversion.Json()...)
 			}
@@ -63,7 +63,7 @@ func BenchmarkBind(b *testing.B) {
 
 		instance := &TestStructMain{}
 		src, _ := data.NewJsonDefault(testBasic)
-		_, _ = benchStr.Set(instance, src)
+		_, _ = benchStr.SetAny(instance, src)
 	}
 	b.StopTimer()
 	b.ReportMetric(float64(b.N)/(float64(b.Elapsed())/float64(time.Second)), "iter/sec")
@@ -80,7 +80,7 @@ func BenchmarkBindStaticJson(b *testing.B) {
 	for i := 0; i < b.N; i++ {
 
 		instance := &TestStructMain{}
-		_, _ = benchStr.Set(instance, src)
+		_, _ = benchStr.SetAny(instance, src)
 	}
 	b.StopTimer()
 	b.ReportMetric(float64(b.N)/(float64(b.Elapsed())/float64(time.Second)), "iter/sec")

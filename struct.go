@@ -2,7 +2,6 @@ package binder
 
 import (
 	"errors"
-	"fmt"
 	"reflect"
 	"slices"
 
@@ -22,7 +21,7 @@ type Struct struct {
 	publicFields []Field
 }
 
-func NewStruct(n schema.Schema) (Bind, bool, error) {
+func NewStruct(n schema.Schema) (BinderAny, bool, error) {
 
 	structNode, ok := n.(schema.StructSchema)
 	if !ok {
@@ -152,26 +151,26 @@ func (this *Struct) setIterator(target reflect.Value, sourceKeyValue container.M
 
 	var ok bool
 	var oks bool
+	var name schema.FieldName
+	var err error
+
 	errs := errors2.Map{}
 
 	for _, pf := range this.publicFields {
 
-		keys := pf.Names()
+		names := pf.Names()
 
-		if len(keys) == 0 {
+		if len(names) == 0 {
 			continue
 		}
 
 		var result container.GetAny
 
-		var tag string
-		var err error
-
-		for _, tag = range keys {
+		for _, name = range names {
 			var item any
-			item, ok, err = sourceKeyValue.GetItemAny(tag)
+			item, ok, err = sourceKeyValue.GetItemAny(name.Name)
 			if err != nil {
-				errs[tag] = err
+				errs[name.Name] = err
 				break
 			}
 			if ok {
@@ -187,7 +186,7 @@ func (this *Struct) setIterator(target reflect.Value, sourceKeyValue container.M
 
 			ok, err = pf.SetReflect(target, result)
 			if err != nil {
-				errs[tag] = err
+				errs[name.Name] = err
 				continue
 			}
 		}
@@ -202,21 +201,11 @@ func (this *Struct) setIterator(target reflect.Value, sourceKeyValue container.M
 	return oks, nil
 }
 
-func (this *Struct) setDirect(rv reflect.Value, value container.GetAny) (ok bool, err error) {
+func (this *Struct) setDirect(rv reflect.Value, value container.GetAny) (bool, error) {
 
-	val := value.GetAny()
-
-	if len(this.conversions) > 0 {
-
-		var converted any
-		converted, ok, err = this.conversions.ConvertAny(value.GetAny())
-		if err != nil {
-			return false, err
-		}
-		if ok {
-			val = converted
-		}
-
+	val, err := this.conversions.ConvertAnyOrOriginal(value.GetAny())
+	if err != nil {
+		return false, err
 	}
 
 	if this.Type() == reflect.TypeOf(val) {
@@ -228,15 +217,9 @@ func (this *Struct) setDirect(rv reflect.Value, value container.GetAny) (ok bool
 	return false, nil
 }
 
-func (this *Struct) Set(target any, value container.GetAny) (bool, error) {
+func (this *Struct) SetAny(target any, value container.GetAny) (bool, error) {
 
 	return this.SetReflect(reflect.ValueOf(target), value)
-
-}
-
-func (this *Struct) Validate(target any) error {
-
-	return this.ValidateReflectValue(reflect.ValueOf(target))
 
 }
 
@@ -263,37 +246,38 @@ func (this *Struct) SetReflect(rv reflect.Value, value container.GetAny) (ok boo
 
 }
 
-func (this *Struct) ValidateReflectValue(rv reflect.Value) (err error) {
+func (this *Struct) ValidateAny(target any) (err error) {
 
-	if len(this.Validator) != 0 {
-
-		err = this.Validator.ValidateAny(rv.Elem().Interface())
-		if err != nil {
-			return err
-		}
-
-	}
-	errs := errors2.Map{}
-
-	for i, pf := range this.publicFields {
-
-		// TODO ADD TAG??
-		keys := pf.Names()
-		var key string
-		if len(keys) > 0 {
-			key = keys[0]
-		} else {
-			key = fmt.Sprintf("field_%d", i)
-		}
-
-		err = pf.ValidateReflect(rv)
-		if err != nil {
-			errs[key] = err
-		}
+	err = this.ComposeValidatorAny.ValidateAny(target)
+	if err != nil {
+		return err
 	}
 
-	if len(errs) > 0 {
-		return errs
+	{
+		targetRv := reflect.ValueOf(target)
+		if !targetRv.CanAddr() {
+			ptrTo := reflect.New(this.Type())
+			ptrTo.Elem().Set(targetRv)
+			targetRv = ptrTo.Elem()
+		}
+		errs := errors2.Map{}
+
+		for _, publicField := range this.publicFields {
+
+			err = publicField.ValidateReflect(targetRv)
+			if err != nil {
+
+				for _, val := range publicField.Names() {
+
+					errs[val.Name] = err
+				}
+			}
+		}
+
+		if len(errs) > 0 {
+
+			return errs
+		}
 	}
 
 	return nil

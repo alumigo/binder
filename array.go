@@ -12,13 +12,13 @@ import (
 
 type Array struct {
 	*schema.Array
-	item Bind
+	item BinderAny
 
 	conversions conversion.ConversionsAny
 	ComposeValidatorAny
 }
 
-func NewArray(n schema.Schema) (Bind, bool, error) {
+func NewArray(n schema.Schema) (BinderAny, bool, error) {
 
 	asserted, ok := n.(*schema.Array)
 	if !ok {
@@ -100,7 +100,7 @@ func (this *Array) setIterator(dest reflect.Value, keyValue container.MapGetAny)
 
 		var err error
 		rvTargetItem := targetElement.Index(i)
-		ok, err = this.item.Set(rvTargetItem.Addr().Interface(), item)
+		ok, err = this.item.SetAny(rvTargetItem.Addr().Interface(), item)
 		closureArg.values = append(closureArg.values, rvTargetItem)
 
 		if err != nil {
@@ -125,17 +125,9 @@ func (this *Array) setIterator(dest reflect.Value, keyValue container.MapGetAny)
 
 func (this *Array) setDirect(rv reflect.Value, container container.GetAny) (bool, error) {
 
-	value := container.GetAny()
-
-	if len(this.conversions) > 0 {
-
-		result, ok, err := this.conversions.ConvertAny(value)
-		if err != nil {
-			return false, err
-		}
-		if ok {
-			value = result
-		}
+	value, err := this.conversions.ConvertAnyOrOriginal(container.GetAny())
+	if err != nil {
+		return false, err
 	}
 
 	if this.Type() == reflect.TypeOf(value) {
@@ -148,7 +140,7 @@ func (this *Array) setDirect(rv reflect.Value, container container.GetAny) (bool
 	return false, nil
 }
 
-func (this *Array) Set(target any, source container.GetAny) (ok bool, err error) {
+func (this *Array) SetAny(target any, source container.GetAny) (ok bool, err error) {
 
 	rv := reflect.ValueOf(target)
 
@@ -179,13 +171,29 @@ func (this *Array) IsSettable(value any) bool {
 	return PointerTo(this.Type(), value)
 }
 
-func (this *Array) Validate(target any) error {
+func (this *Array) ValidateAny(target any) error {
 
-	if len(this.Validator) == 0 {
-		return nil
+	err := this.Validator.ValidateAny(target)
+	if err != nil {
+		return err
 	}
 
-	return this.Validator.ValidateAny(
-		reflect.ValueOf(target).Elem().Interface(),
-	)
+	targetRv := reflect.ValueOf(target)
+
+	l := targetRv.Len()
+	errs := make(errors.Map, l)
+
+	for i := range l {
+
+		err = this.item.ValidateAny(targetRv.Index(i).Interface())
+		if err != nil {
+			errs[i] = err
+		}
+	}
+
+	if len(errs) > 0 {
+		return errs
+	}
+
+	return nil
 }

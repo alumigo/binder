@@ -48,7 +48,7 @@ func TestConversion(t *testing.T) {
 
 	t.Parallel()
 
-	var bind Bind
+	var bind BinderAny
 
 	{
 		iface := TestConversionStruct{}
@@ -62,7 +62,7 @@ func TestConversion(t *testing.T) {
 
 		err = bind.Traverse(func(bind schema.Schema) error {
 
-			b, ok := bind.(Bind)
+			b, ok := bind.(BinderAny)
 			if ok {
 				b.AddConversions(conversion.Json()...)
 			}
@@ -70,7 +70,7 @@ func TestConversion(t *testing.T) {
 		})
 		assert.NoError(t, err)
 
-		err = OptionEmbeddedConversion(bind) //.Option(OptionEmbeddedConversion)
+		err = OptionEmbeddedConversion(bind)
 		assert.NoError(t, err)
 	}
 
@@ -115,7 +115,7 @@ func TestConversion(t *testing.T) {
 
 			target := &TestConversionStruct{}
 
-			ok, err := bind.Set(target, source)
+			ok, err := bind.SetAny(target, source)
 
 			assert.Equal(t, testCase.isSet, ok)
 

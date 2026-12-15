@@ -24,7 +24,7 @@ func TestAutoSuper(t *testing.T) {
 		argument     reflect.Type
 		expectOk     bool
 		expectError  error
-		expectSchema Bind
+		expectSchema BinderAny
 	}{
 		{
 			name:        "string",

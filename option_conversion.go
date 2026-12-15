@@ -7,7 +7,7 @@ import (
 
 func OptionConversion(Conversions ...conversion.ConversionAny) schema.Traverser {
 
-	return schema.NodeOf(func(bind Bind) error {
+	return schema.NodeOf(func(bind BinderAny) error {
 
 		bind.AddConversions(Conversions...)
 
