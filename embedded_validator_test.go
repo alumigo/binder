@@ -29,7 +29,7 @@ func (this *TestValidatorStruct) EmbeddedValidator(any) ([]addressable.Validator
 			validator.NewCallback[TestValidatorStruct](
 				func(data TestValidatorStruct) error {
 
-					return errors.NewMap(map[any]error{
+					return errors.NewMapOrNil(map[any]error{
 						"primitive": validator.NewStringsLength(validator.NewMinimum(5, true)).Validate(data.Primitive),
 						"slice": validator.ValidatorsAny{
 							validator.NewSlice[[]int](validator.NewMinimum(0, true)),
