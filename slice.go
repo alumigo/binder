@@ -91,7 +91,7 @@ func (this *Slice) setIterator(dest reflect.Value, source container.MapGetAny) (
 		var item container.GetAny
 		item, ok = v.(container.GetAny)
 		if !ok {
-			item = container.NewValue(item)
+			item = container.NewValue(v)
 		}
 
 		var err error
