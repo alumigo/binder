@@ -91,8 +91,7 @@ func (this *Slice) setIterator(dest reflect.Value, source container.MapGetAny) (
 		var item container.GetAny
 		item, ok = v.(container.GetAny)
 		if !ok {
-			closureArg.errs[k] = errors.NewTypeFromValue(item, v)
-			return true
+			item = container.NewValue(item)
 		}
 
 		var err error
